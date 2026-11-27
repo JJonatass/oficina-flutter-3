@@ -6,6 +6,7 @@
 Separa os problemas em três grupos:
   - no código: erros nos arquivos da própria aula, que não vêm de arquivo faltando;
   - dependência: erros num arquivo que importa algo de outra parte da oficina (não existe na pasta);
+  - exercício: nomes que a própria aula pede para o aluno criar (lista em ferramentas/esperados.txt);
   - sugestões: avisos e dicas de estilo do analisador.
 Arquivos copiados de aulas anteriores (só para o analisador achar as classes) não entram na contagem.
 """
@@ -34,27 +35,42 @@ for l in open(saida, encoding="utf-8", errors="replace"):
         if not copiado(arq):
             itens.append({"nivel": nivel, "aula": int(aula), "arq": arq.split("/", 2)[2], "lin": int(lin), "msg": msg, "cod": cod, "caminho": arq})
 
+ESPERADOS = collections.defaultdict(set)
+_arq_esp = os.path.join(os.path.dirname(os.path.abspath(__file__)), "esperados.txt")
+for l in open(_arq_esp, encoding="utf-8"):
+    if l.strip() and not l.startswith("#"):
+        a, nome, _ = [x.strip() for x in l.split("|", 2)]
+        ESPERADOS[int(a)].add(nome)
+
+
+def esperado(i):
+    return any(f"'{n}'" in i["msg"] for n in ESPERADOS.get(i["aula"], ()))
+
+
 com_import_faltando = {i["caminho"] for i in itens if i["cod"] == "uri_does_not_exist"}
 for i in itens:
     if i["nivel"] != "error":
         i["grupo"] = "sugestao"
     elif i["caminho"] in com_import_faltando:
         i["grupo"] = "dependencia"
+    elif esperado(i):
+        i["grupo"] = "exercicio"
     else:
         i["grupo"] = "codigo"
 
 codigo = [i for i in itens if i["grupo"] == "codigo"]
 dep = [i for i in itens if i["grupo"] == "dependencia"]
 sug = [i for i in itens if i["grupo"] == "sugestao"]
+exe = [i for i in itens if i["grupo"] == "exercicio"]
 
 if "--checar" in sys.argv:
-    print(f"{len(codigo)} erros no código · {len(dep)} erros por dependência de outra parte · {len(sug)} sugestões")
+    print(f"{len(codigo)} erros no código · {len(exe)} partes do exercício · {len(dep)} erros por dependência de outra parte · {len(sug)} sugestões")
     for i in codigo:
         print(f"::error file=verificacao/{i['caminho']},line={i['lin']}::Aula {i['aula']}: {i['msg']}")
     sys.exit(1 if codigo else 0)
 
 print("## Código das aulas\n")
-print(f"**{len(codigo)} erros no código · {len(dep)} erros por dependência de outra parte · {len(sug)} sugestões**\n")
+print(f"**{len(codigo)} erros no código · {len(exe)} partes do exercício · {len(dep)} erros por dependência de outra parte · {len(sug)} sugestões**\n")
 
 
 def lista(titulo, grupo, explicacao):
@@ -67,10 +83,11 @@ def lista(titulo, grupo, explicacao):
 
 
 lista("Erros no código", codigo, "Erros em arquivos que têm tudo de que precisam. Precisam ser corrigidos.")
+lista("Partes do exercício", exe, "Nomes que a própria aula pede para o aluno criar (ferramentas/esperados.txt). Somem quando o exercício é feito.")
 faltando = collections.Counter()
 for i in dep:
     if i["cod"] == "uri_does_not_exist":
-        m = re.search(r"'([^']+)'", i["msg"])
+        m = re.search(r"exist: '([^']+)'", i["msg"])
         faltando[(i["aula"], m.group(1) if m else i["msg"])] += 1
 if faltando:
     print("### Arquivos de outras partes que as aulas importam\n")

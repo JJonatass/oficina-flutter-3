@@ -27,7 +27,7 @@ test('perder 3 vidas termina o jogo', () {
 
 ```dart
 testWithFlameGame('vira ao chegar na distância', (game) async {
-    final e = PositionedEntity(
+    final e = EntidadeTeste(
       position: Vector2(100, 0),
       size: Vector2.all(16),
       behaviors: [PatrulhaBehavior(distancia: 30, velocidade: 30)],

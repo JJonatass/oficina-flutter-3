@@ -1073,13 +1073,17 @@ teoria=r"""
 <h4>O jogo dentro do teste</h4>
 <p><code>testWithFlameGame</code> entrega um <code>FlameGame</code> já inicializado. Você adiciona componentes, espera com <code>await game.ready()</code> e avança o tempo chamando <code>game.update(dt)</code> à mão. Nada depende do relógio real: 0,5 segundo de jogo roda em microssegundos.</p>
 <pre data-lang="dart">testWithFlameGame('patrulha anda para a direita', (game) async {
-  final e = PositionedEntity(position: Vector2(100, 0),
+  final e = EntidadeTeste(position: Vector2(100, 0),
       behaviors: [PatrulhaBehavior(distancia: 30, velocidade: 30)]);
   game.world.add(e);
   await game.ready();
   game.update(0.5);
   expect(e.position.x, closeTo(115, 0.01));
 });</pre>
+<p><code>PositionedEntity</code> é uma classe abstrata: no teste, crie uma subclasse mínima só para receber os comportamentos.</p>
+<pre data-lang="dart">class EntidadeTeste extends PositionedEntity {
+  EntidadeTeste({super.position, super.size, super.behaviors});
+}</pre>
 <p class="nota">Por isso os comportamentos da Aula 5 são genéricos: dá para testá-los numa entidade vazia, sem carregar sprites.</p>
 """,
 passos=[
@@ -1113,9 +1117,14 @@ import 'package:flame_behaviors/flame_behaviors.dart';
 import 'package:flame_test/flame_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+/// PositionedEntity é abstrata: esta subclasse mínima só recebe os comportamentos.
+class EntidadeTeste extends PositionedEntity {
+  EntidadeTeste({super.position, super.size, super.behaviors});
+}
+
 void main() {
   testWithFlameGame('anda para a direita', (game) async {
-    final e = PositionedEntity(
+    final e = EntidadeTeste(
       position: Vector2(100, 0),
       size: Vector2.all(16),
       behaviors: [PatrulhaBehavior(distancia: 30, velocidade: 30)],
@@ -1149,7 +1158,7 @@ gabarito=[("test/jogo_cubit_test.dart", r"""  test('perder 3 vidas termina o jog
     c.chegar();
     expect(c.state.status, StatusJogo.perdeu);
   });"""), ("test/patrulha_test.dart", r"""  testWithFlameGame('vira ao chegar na distância', (game) async {
-    final e = PositionedEntity(
+    final e = EntidadeTeste(
       position: Vector2(100, 0),
       size: Vector2.all(16),
       behaviors: [PatrulhaBehavior(distancia: 30, velocidade: 30)],

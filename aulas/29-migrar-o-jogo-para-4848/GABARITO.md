@@ -29,7 +29,7 @@ CarameloGame() : super(camera: CameraComponent.withFixedResolution(
 
 ```dart
 testWithFlameGame('patrulha anda 0,94 bloco em meio segundo', (game) async {
-  final e = PositionedEntity(position: Vector2(b(6.25), 0), size: Vector2.all(bloco),
+  final e = EntidadeTeste(position: Vector2(b(6.25), 0), size: Vector2.all(bloco),
       behaviors: [PatrulhaBehavior(distancia: b(1.875), velocidade: b(1.875))]);
   game.world.add(e);
   await game.ready();

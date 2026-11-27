@@ -28,7 +28,9 @@ passos=[
 "Monte o fundo de 3 camadas com rolagem infinita e depois troque por <code>ParallaxComponent</code>.",
 "Use a luz da Aula 24 para o brilho dos motores e dos tiros.",
 ],
-arquivos=[("lib/nave.dart", r"""import 'package:flame/components.dart';
+arquivos=[("lib/nave.dart", r"""import 'dart:ui';
+
+import 'package:flame/components.dart';
 
 class Nave extends PositionComponent {
   static const velocidade = 260.0, velocidadeFoco = 110.0, raioHitbox = 3.0, cadencia = 0.08;
@@ -432,7 +434,9 @@ class Chefe {
 
   List<Emissor> get emissoresAtivos => emissores[fase] ?? const [];
 }
-"""), ("lib/raspar.dart", r"""// No CampoDeBalas, acrescente: late final raspada = Uint8List(capacidade);  (zere ao disparar)
+"""), ("lib/raspar.dart", r"""import 'balas.dart';
+
+// No CampoDeBalas, acrescente: late final raspada = Uint8List(capacidade);  (zere ao disparar)
 
 /// Confere raspões: balas a menos de [raioRaspar] da nave, ainda não raspadas.
 int contarRaspoes(CampoDeBalas c, double nx, double ny, double raioRaspar) {

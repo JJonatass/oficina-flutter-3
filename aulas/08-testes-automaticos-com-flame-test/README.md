@@ -24,13 +24,21 @@ Imagem | `testGolden()` | A cena renderizada é igual à imagem salva |
 
 ```
 testWithFlameGame('patrulha anda para a direita', (game) async {
-  final e = PositionedEntity(position: Vector2(100, 0),
+  final e = EntidadeTeste(position: Vector2(100, 0),
       behaviors: [PatrulhaBehavior(distancia: 30, velocidade: 30)]);
   game.world.add(e);
   await game.ready();
   game.update(0.5);
   expect(e.position.x, closeTo(115, 0.01));
 });
+```
+
+`PositionedEntity` é uma classe abstrata: no teste, crie uma subclasse mínima só para receber os comportamentos.
+
+```
+class EntidadeTeste extends PositionedEntity {
+  EntidadeTeste({super.position, super.size, super.behaviors});
+}
 ```
 
 Por isso os comportamentos da Aula 5 são genéricos: dá para testá-los numa entidade vazia, sem carregar sprites.

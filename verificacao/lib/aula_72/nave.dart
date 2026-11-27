@@ -1,4 +1,6 @@
 // Copiado de uma aula anterior do mesmo projeto.
+import 'dart:ui';
+
 import 'package:flame/components.dart';
 
 class Nave extends PositionComponent {

@@ -4,9 +4,14 @@ import 'package:flame_behaviors/flame_behaviors.dart';
 import 'package:flame_test/flame_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+/// PositionedEntity é abstrata: esta subclasse mínima só recebe os comportamentos.
+class EntidadeTeste extends PositionedEntity {
+  EntidadeTeste({super.position, super.size, super.behaviors});
+}
+
 void main() {
   testWithFlameGame('anda para a direita', (game) async {
-    final e = PositionedEntity(
+    final e = EntidadeTeste(
       position: Vector2(100, 0),
       size: Vector2.all(16),
       behaviors: [PatrulhaBehavior(distancia: 30, velocidade: 30)],

@@ -1,0 +1,12 @@
+# Erros esperados: o passo FAÇA da aula pede para o aluno criar estes nomes em arquivos de aulas anteriores.
+# Formato: aula | nome que aparece entre aspas na mensagem do analisador | o que a aula pede
+5 | levarDano | Passo 5: criar levarDano() no caramelo
+6 | cubit | Passo 4: o jogo recebe o cubit criado no main
+7 | cubit | Passo 4 da Aula 6: o jogo recebe o cubit
+7 | PainelPausa | Passo FAÇA: criar os painéis de pausa e de fim (estão no gabarito)
+7 | PainelFim | Passo FAÇA: criar os painéis de pausa e de fim (estão no gabarito)
+34 | controle | Aulas 31 a 33: o lutador ganha controle, estados de ataque e recuperação
+34 | estaAtacando | Aulas 31 a 33: o lutador ganha controle, estados de ataque e recuperação
+34 | estaRecuperando | Aulas 31 a 33: o lutador ganha controle, estados de ataque e recuperação
+34 | latidoVindoPara | Aula 33: o jogo sabe se há um latido vindo na direção do lutador
+51 | sorte | Passo 1: acrescentar energia, sorte, fraquezas e resistências ao Lutador
