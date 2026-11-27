@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:core_game/core_game.dart';
 import 'package:flame/components.dart';
 import 'package:flame/game.dart';
+import 'package:flame/input.dart';
 
 import 'brigao.dart';
 

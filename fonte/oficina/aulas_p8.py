@@ -54,6 +54,7 @@ defesa 1 · defesa_baixa 1 · atingido 2 · caindo 4 · vitoria 4
 """), ("lib/luta_game.dart", r"""import 'package:core_game/core_game.dart';
 import 'package:flame/components.dart';
 import 'package:flame/game.dart';
+import 'package:flame/input.dart';
 
 import 'lutador.dart';
 

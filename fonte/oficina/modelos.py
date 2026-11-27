@@ -27,6 +27,7 @@ import 'package:core_game/core_game.dart';
 import 'package:flame/collisions.dart';
 import 'package:flame/components.dart';
 import 'package:flame/game.dart';
+import 'package:flame/input.dart';
 
 import 'combate/tiro.dart';
 import 'geracao/masmorra.dart';
@@ -136,6 +137,7 @@ import 'dart:math';
 import 'package:core_game/core_game.dart';
 import 'package:flame/components.dart';
 import 'package:flame/game.dart';
+import 'package:flame/input.dart';
 
 import 'brigao.dart';
 
@@ -529,6 +531,16 @@ class Batalha {
   }
 }
 """)
+
+
+# ---------------------------------------------------------------- Parte 7 · o núcleo ganha arquivos
+_EXPORTS = ["src/comportamentos/onda.dart", "src/comportamentos/patrulha.dart", "src/efeito_tela.dart",
+            "src/recordes.dart", "src/sensacao.dart", "src/som.dart"]
+for _aula, _novo in [(24, "src/luz.dart"), (25, "src/sombra.dart"), (26, "src/brilho.dart"), (29, "src/escala.dart")]:
+    _EXPORTS = sorted(_EXPORTS + [_novo])
+    modelo(_aula, "core_game/lib/core_game.dart",
+           f"// Atualizado nesta aula: o núcleo passa a exportar {_novo}.\n"
+           + "\n".join(f"export '{e}';" for e in _EXPORTS))
 
 
 def aplicar():

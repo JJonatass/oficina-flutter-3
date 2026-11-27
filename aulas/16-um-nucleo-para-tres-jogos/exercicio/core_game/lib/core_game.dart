@@ -1,5 +1,3 @@
-library core_game;
-
 export 'src/comportamentos/onda.dart';
 export 'src/comportamentos/patrulha.dart';
 export 'src/efeito_tela.dart';

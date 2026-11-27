@@ -48,11 +48,13 @@ Também dá para fazer luz num shader (Aula 9), passando as luzes como uniforms.
 4. FAÇA: faça o caramelo (raio 90, cor quente), os tiros (raio 16, ciano) e as tochas (raio 60, laranja, tremulando) virarem luz.
 5. Crie a componente `Tocha` lida do mapa (objetos de nome tocha).
 6. Compare o FPS com e sem a camada, com 300 tiros na tela (Aula 12).
+7. Arquivos prontos desta aula (no fim da lista abaixo): `core_game/lib/core_game.dart`. Eles completam o que a aula usa; leia, mas não precisa reescrever.
 
 ## Arquivos do exercício
 
 - [`core_game/lib/src/luz.dart`](exercicio/core_game/lib/src/luz.dart)
 - [`caramelo_masmorra/lib/cenario/tocha.dart`](exercicio/caramelo_masmorra/lib/cenario/tocha.dart)
+- [`core_game/lib/core_game.dart`](exercicio/core_game/lib/core_game.dart)
 
 ## Pronto quando
 

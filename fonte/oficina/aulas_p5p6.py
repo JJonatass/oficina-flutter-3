@@ -37,9 +37,7 @@ passos=[
 "FAÇA: crie o mixin <code>Sensacao</code> com <code>tremer</code> e <code>congelar</code>.",
 "Ligue o <code>caramelo_corre</code> ao núcleo, apague as cópias locais e confira que o jogo e o <code>flutter test</code> continuam funcionando.",
 ],
-arquivos=[("core_game/lib/core_game.dart", r"""library core_game;
-
-export 'src/comportamentos/onda.dart';
+arquivos=[("core_game/lib/core_game.dart", r"""export 'src/comportamentos/onda.dart';
 export 'src/comportamentos/patrulha.dart';
 export 'src/efeito_tela.dart';
 export 'src/recordes.dart';
@@ -162,6 +160,8 @@ arquivos=[("caramelo_bairro/lib/bairro_game.dart", r"""import 'package:core_game
 import 'package:flame/collisions.dart';
 import 'package:flame/components.dart';
 import 'package:flame/game.dart';
+import 'package:flame/input.dart';
+import 'package:flame/experimental.dart';
 import 'package:flame/geometry.dart';
 import 'package:flame_tiled/flame_tiled.dart';
 import 'package:material_ui/material_ui.dart';

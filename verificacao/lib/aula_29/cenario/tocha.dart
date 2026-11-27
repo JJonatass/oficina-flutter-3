@@ -1,5 +1,6 @@
 // Copiado de uma aula anterior do mesmo projeto.
 import 'dart:math';
+import 'dart:ui';
 
 import 'package:verificacao/aula_29/core_game/core_game.dart';
 import 'package:flame/components.dart';

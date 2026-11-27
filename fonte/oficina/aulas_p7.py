@@ -63,6 +63,7 @@ class CamadaLuz extends Component with HasGameReference {
   }
 }
 """), ("caramelo_masmorra/lib/cenario/tocha.dart", r"""import 'dart:math';
+import 'dart:ui';
 
 import 'package:core_game/core_game.dart';
 import 'package:flame/components.dart';

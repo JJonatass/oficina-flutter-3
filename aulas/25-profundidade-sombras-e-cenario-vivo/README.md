@@ -44,11 +44,13 @@ Leitura vem antes de beleza: o jogador precisa distinguir num relance chão, par
 4. Crie 3 variações do piso e sorteie com peso na montagem das salas (Aula 20).
 5. Espalhe decoração sem colisão (no máximo 4 por sala) e confira que nada se confunde com inimigo ou item.
 6. Tire um print antes e outro depois e compare.
+7. Arquivos prontos desta aula (no fim da lista abaixo): `core_game/lib/core_game.dart`. Eles completam o que a aula usa; leia, mas não precisa reescrever.
 
 ## Arquivos do exercício
 
 - [`core_game/lib/src/sombra.dart`](exercicio/core_game/lib/src/sombra.dart)
 - [`caramelo_masmorra/lib/cenario/camada_frente.dart`](exercicio/caramelo_masmorra/lib/cenario/camada_frente.dart)
+- [`core_game/lib/core_game.dart`](exercicio/core_game/lib/core_game.dart)
 
 ## Pronto quando
 

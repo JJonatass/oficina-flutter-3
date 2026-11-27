@@ -46,6 +46,7 @@ Migre um jogo por vez, começando pela masmorra (menos objetos de mapa). Mantenh
 4. Troque `bloco` para 48, a resolução virtual para 960×540 e os sprites pelos da Aula 27.
 5. Rode o script de conversão nos mapas .tmx e troque o tileset pelo de 48×48.
 6. Rode os testes, jogue as três partes e meça o FPS no celular (Aula 12). Só então junte o branch.
+7. Arquivos prontos desta aula (no fim da lista abaixo): `core_game/lib/core_game.dart`. Eles completam o que a aula usa; leia, mas não precisa reescrever.
 
 ## Arquivos do exercício
 
@@ -73,6 +74,7 @@ for obj in mapa.iter('object'):
 arvore.write(caminho.replace('.tmx', '_48.tmx'), encoding='UTF-8', xml_declaration=True)
 print('ok: troque também o tileset (.tsx) para os blocos de 48×48')
 ```
+- [`core_game/lib/core_game.dart`](exercicio/core_game/lib/core_game.dart)
 
 ## Pronto quando
 

@@ -40,10 +40,12 @@ Cada efeito sozinho parece pouco. Desligue todos e ligue um por um: é assim que
 4. Acrescente `uSaturacao` e `uContraste` ao `tela.frag` e ao `EfeitoTela`.
 5. No dano, derrube a saturação para 0,3 e volte a 1 em meio segundo.
 6. Monte uma tela de opções com a chave Efeitos visuais (liga e desliga halo, rastro e poeira) para celulares fracos.
+7. Arquivos prontos desta aula (no fim da lista abaixo): `core_game/lib/core_game.dart`. Eles completam o que a aula usa; leia, mas não precisa reescrever.
 
 ## Arquivos do exercício
 
 - [`core_game/lib/src/brilho.dart`](exercicio/core_game/lib/src/brilho.dart)
+- [`core_game/lib/core_game.dart`](exercicio/core_game/lib/core_game.dart)
 
 ## Pronto quando
 
