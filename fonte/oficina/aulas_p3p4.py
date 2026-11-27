@@ -289,7 +289,7 @@ gabarito=[("lib/componentes/caramelo.dart", r"""    if (_desdePedido < tempoBuff
       ),
     ));
   }
-// imports: dart:math, flame/effects.dart, flame/particles.dart, flutter/material.dart"""),
+// imports: dart:math, flame/effects.dart, flame/particles.dart, material_ui/material_ui.dart"""),
 ("lib/caramelo_game.dart", r"""  double _congelado = 0;
 
   void congelar(double segundos) => _congelado = segundos;

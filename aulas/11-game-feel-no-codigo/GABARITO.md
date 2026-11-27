@@ -37,7 +37,7 @@ if (_desdePedido < tempoBuffer && _desdeChao < tempoCoyote) {
       ),
     ));
   }
-// imports: dart:math, flame/effects.dart, flame/particles.dart, flutter/material.dart
+// imports: dart:math, flame/effects.dart, flame/particles.dart, material_ui/material_ui.dart
 ```
 
 ## lib/caramelo_game.dart

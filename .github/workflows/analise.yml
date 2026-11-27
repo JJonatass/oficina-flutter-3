@@ -57,6 +57,8 @@ jobs:
         run: flutter pub add $(tr '\n' ' ' < pacotes.txt)
       - name: flutter analyze
         run: flutter analyze --no-fatal-infos --no-fatal-warnings > ../analise.txt 2>&1 || true
+      - name: Saída completa
+        run: cat ../analise.txt
       - name: Resumo
         run: python3 ../ferramentas/resumo_analise.py ../analise.txt >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4

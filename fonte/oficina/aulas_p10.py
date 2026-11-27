@@ -287,7 +287,7 @@ passos=[
 "FAÇA: marque visitada a sala ao entrar e faça a sala atual piscar.",
 "Deixe o jogador pôr marcadores tocando no mapa completo.",
 ],
-arquivos=[("lib/mapa/pintor_mapa.dart", r"""import 'package:flutter/material.dart';
+arquivos=[("lib/mapa/pintor_mapa.dart", r"""import 'package:material_ui/material_ui.dart';
 
 import '../mundo/salas.dart';
 

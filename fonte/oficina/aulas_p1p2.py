@@ -43,6 +43,7 @@ class CarameloGame extends FlameGame {
 │  └─ componentes/     ← um arquivo por componente
 └─ test/</pre>
 <p class="nota">O projeto inicial da oficina já vem com <code>lib/</code>, <code>assets/</code> e o <code>pubspec.yaml</code>. As pastas de plataforma (<code>web/</code>, <code>android/</code>) são geradas por você com <code>flutter create .</code>, que não apaga o que já existe.</p>
+<p class="nota">Desde o Flutter 3.47, os widgets do Material (<code>Scaffold</code>, <code>ElevatedButton</code>, <code>MaterialApp</code>) saíram do SDK e viraram o pacote <code>material_ui</code>. Nas aulas que usam esses widgets, instale com <code>flutter pub add material_ui</code> e importe <code>package:material_ui/material_ui.dart</code>. O antigo <code>package:flutter/material.dart</code> ainda funciona, mas aparece como obsoleto no analisador.</p>
 """,
 passos=[
 "Instale o Flutter SDK e confira com <code>flutter doctor</code>. Para esta aula bastam o Flutter e o Chrome.",
@@ -53,7 +54,7 @@ passos=[
 ],
 arquivos=[("lib/caramelo_game.dart", r"""import 'package:flame/components.dart';
 import 'package:flame/game.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 class CarameloGame extends FlameGame {
   CarameloGame()
@@ -154,7 +155,7 @@ passos=[
 ],
 arquivos=[("lib/componentes/plataforma.dart", r"""import 'package:flame/collisions.dart';
 import 'package:flame/components.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class Plataforma extends RectangleComponent {
   Plataforma({required super.position, required super.size})
@@ -835,7 +836,7 @@ passos=[
 "Troque o <code>ObservadorFim</code> para abrir o overlay <code>fim</code>, com botões Jogar de novo e Menu.",
 "Teste no Chrome com o modo celular das ferramentas de desenvolvedor e, se puder, num Android.",
 ],
-arquivos=[("lib/main.dart", r"""import 'package:flutter/material.dart';
+arquivos=[("lib/main.dart", r"""import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'estado/jogo_cubit.dart';
@@ -848,7 +849,7 @@ void main() {
   ));
 }
 """), ("lib/telas/tela_jogo.dart", r"""import 'package:flame/game.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../caramelo_game.dart';
@@ -889,7 +890,7 @@ class _TelaJogoState extends State<TelaJogo> {
     );
   }
 }
-"""), ("lib/telas/overlays.dart", r"""import 'package:flutter/material.dart';
+"""), ("lib/telas/overlays.dart", r"""import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../caramelo_game.dart';
@@ -1024,7 +1025,7 @@ class PainelFim extends StatelessWidget {
   }
 }
 
-// No ObservadorFim.onNewState:  game.pauseEngine(); game.overlays.add('fim');"""), ("lib/telas/tela_menu.dart", r"""import 'package:flutter/material.dart';
+// No ObservadorFim.onNewState:  game.pauseEngine(); game.overlays.add('fim');"""), ("lib/telas/tela_menu.dart", r"""import 'package:material_ui/material_ui.dart';
 import 'tela_jogo.dart';
 
 class TelaMenu extends StatelessWidget {

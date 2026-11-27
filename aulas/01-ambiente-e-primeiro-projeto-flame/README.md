@@ -50,6 +50,8 @@ caramelo_corre/
 
 O projeto inicial da oficina já vem com `lib/`, `assets/` e o `pubspec.yaml`. As pastas de plataforma (`web/`, `android/`) são geradas por você com `flutter create .`, que não apaga o que já existe.
 
+Desde o Flutter 3.47, os widgets do Material (`Scaffold`, `ElevatedButton`, `MaterialApp`) saíram do SDK e viraram o pacote `material_ui`. Nas aulas que usam esses widgets, instale com `flutter pub add material_ui` e importe `package:material_ui/material_ui.dart`. O antigo `package:flutter/material.dart` ainda funciona, mas aparece como obsoleto no analisador.
+
 ## Prática
 
 1. Instale o Flutter SDK e confira com `flutter doctor`. Para esta aula bastam o Flutter e o Chrome.

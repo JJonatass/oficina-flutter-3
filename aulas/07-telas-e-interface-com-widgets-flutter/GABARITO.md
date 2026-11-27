@@ -108,7 +108,7 @@ class PainelFim extends StatelessWidget {
 ## lib/telas/tela_menu.dart
 
 ```dart
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'tela_jogo.dart';
 
 class TelaMenu extends StatelessWidget {

@@ -6,4 +6,5 @@ flame_bloc
 flame_test
 flutter_bloc
 jenny
+material_ui
 shared_preferences
