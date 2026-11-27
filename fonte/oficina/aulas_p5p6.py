@@ -543,10 +543,14 @@ class VisaoDialogo extends DialogueView {
   void responder(int i) => _resposta?.complete(i);
 
   @override
-  FutureOr<void> onDialogueStart() => abrir();
+  FutureOr<void> onDialogueStart() {
+    abrir();
+  }
 
   @override
-  FutureOr<void> onDialogueFinish() => fechar();
+  FutureOr<void> onDialogueFinish() {
+    fechar();
+  }
 
   @override
   FutureOr<bool> onLineStart(DialogueLine line) async {

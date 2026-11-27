@@ -38,6 +38,8 @@ jobs:
       - run: flutter --version
       - run: flutter pub get
       - run: flutter analyze
+      - name: Gera a pasta web (como na Aula 1)
+        run: flutter create . --platforms web
       - name: Compila para a web
         run: flutter build web --release
 
@@ -55,16 +57,23 @@ jobs:
           cache: true
       - name: Instala os pacotes usados nas aulas
         run: flutter pub add $(tr '\n' ' ' < pacotes.txt)
+      - name: Versões dos pacotes
+        run: |
+          flutter pub deps --style=compact | grep -E "^- (flame|flame_|flutter_bloc|jenny|material_ui|shared_preferences)" || true
+          F=$(ls -d ~/.pub-cache/hosted/pub.dev/flame-1* | tail -1)
+          grep -rn "HasKeyboardHandlerComponents" "$F/lib" | head -5 || true
+          B=$(ls -d ~/.pub-cache/hosted/pub.dev/flame_behaviors-* | tail -1)
+          grep -rn "class PositionedEntity" "$B/lib" || true
       - name: flutter analyze
         run: flutter analyze --no-fatal-infos --no-fatal-warnings > ../analise.txt 2>&1 || true
       - name: Saída completa
         run: cat ../analise.txt
       - name: Resumo
-        run: python3 ../ferramentas/resumo_analise.py ../analise.txt >> "$GITHUB_STEP_SUMMARY"
+        run: python3 ../ferramentas/resumo_analise.py ../analise.txt . >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: analise-das-aulas
           path: analise.txt
       - name: Falha se houver erros
-        run: python3 ../ferramentas/resumo_analise.py ../analise.txt --checar
+        run: python3 ../ferramentas/resumo_analise.py ../analise.txt . --checar

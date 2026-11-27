@@ -163,8 +163,18 @@ analyzer:
 """
 
 
+# Aulas que formam o mesmo projeto: as Partes 1 a 4 constroem o Caramelo Corre; as outras, um jogo cada.
+def projeto_da_parte(parte):
+    return 1 if parte <= 4 else parte
+
+
 def gerar_verificacao(build):
-    """Um pacote com lib/aula_NN/... para cada arquivo .dart completo das aulas."""
+    """Um pacote com lib/aula_NN/... para cada aula.
+
+    Cada pasta tem os arquivos .dart completos da aula e, por baixo, os das aulas anteriores do mesmo
+    projeto (como o projeto do aluno estaria naquele momento). Assim o analisador encontra o que foi
+    criado antes, e o que continua faltando é mesmo dependência de outra parte.
+    """
     destino = os.path.join(RAIZ, "verificacao")
     if os.path.exists(destino):
         shutil.rmtree(destino)
@@ -173,16 +183,27 @@ def gerar_verificacao(build):
     open(os.path.join(destino, "analysis_options.yaml"), "w").write(ANALISE_VERIFICACAO)
     pacotes = set()
     total = 0
+    acumulado = {}          # projeto -> {caminho: conteúdo}
     for a in build.aulas:
+        proj = projeto_da_parte(a["parte"])
+        doProjeto = acumulado.setdefault(proj, {})
+        proprios = {}
         for nome, conteudo in a["arquivos"]:
             cam = caminho_dart(nome)
-            if not cam:
-                continue
+            if cam:
+                proprios[cam] = conteudo
+        doProjeto.update(proprios)
+        tag = f"aula_{a['id']:02d}"
+        for cam, conteudo in doProjeto.items():
+            if cam.startswith("test/") and cam not in proprios:
+                continue                      # testes antigos não precisam ser repetidos
             pasta = "lib" if cam.startswith("lib/") else "test"
             rel = cam.split("/", 1)[1]
-            alvo = os.path.join(destino, pasta, f"aula_{a['id']:02d}", rel)
+            alvo = os.path.join(destino, pasta, tag, rel)
             for p in PACOTES_DO_ALUNO:
-                conteudo = conteudo.replace(f"package:{p}/", f"package:verificacao/aula_{a['id']:02d}/")
+                conteudo = conteudo.replace(f"package:{p}/", f"package:verificacao/{tag}/")
+            if cam not in proprios:
+                conteudo = "// Copiado de uma aula anterior do mesmo projeto.\n" + conteudo
             pacotes.update(re.findall(r"import 'package:([a-z_0-9]+)/", conteudo))
             os.makedirs(os.path.dirname(alvo), exist_ok=True)
             open(alvo, "w", encoding="utf-8").write(conteudo.strip() + "\n")

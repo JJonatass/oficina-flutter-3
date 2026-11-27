@@ -44,7 +44,7 @@ O workflow **Análise** roda a cada envio:
 - **Projeto inicial (Aula 1)**: `flutter analyze` e `flutter build web` no Caramelo Corre.
 - **Código das aulas**: `flutter analyze` em todo o código Dart das aulas, com um resumo por aula na página da execução.
 
-Os arquivos de exercício são incompletos de propósito (os trechos `// FAÇA`), e muitos usam classes criadas em aulas anteriores. Erros de "classe não encontrada" no resumo indicam exatamente isso: o que o aluno precisa ter feito antes daquela aula.
+Os arquivos de exercício são incompletos de propósito (os trechos `// FAÇA`), e muitos usam classes criadas em aulas anteriores. Por isso a verificação monta, para cada aula, o projeto como ele estaria naquele momento (com os arquivos das aulas anteriores do mesmo jogo), e o resumo separa os erros no código dos que vêm de arquivos de outra parte da oficina. O job só falha por erros no código.
 
 ## Publicar
 
