@@ -5,7 +5,8 @@
 
 Separa os problemas em três grupos:
   - no código: erros nos arquivos da própria aula, que não vêm de arquivo faltando;
-  - dependência: erros num arquivo que importa algo de outra parte da oficina (não existe na pasta);
+  - arquivo sem modelo: erros num arquivo que importa outro que nenhuma aula entrega pronto
+    (o aluno escreve a partir do texto, ou traz de outra parte, como o core_game da Parte 8);
   - exercício: nomes que a própria aula pede para o aluno criar (lista em ferramentas/esperados.txt);
   - sugestões: avisos e dicas de estilo do analisador.
 Arquivos copiados de aulas anteriores (só para o analisador achar as classes) não entram na contagem.
@@ -64,13 +65,13 @@ sug = [i for i in itens if i["grupo"] == "sugestao"]
 exe = [i for i in itens if i["grupo"] == "exercicio"]
 
 if "--checar" in sys.argv:
-    print(f"{len(codigo)} erros no código · {len(exe)} partes do exercício · {len(dep)} erros por dependência de outra parte · {len(sug)} sugestões")
+    print(f"{len(codigo)} erros no código · {len(exe)} partes do exercício · {len(dep)} erros por arquivo sem modelo · {len(sug)} sugestões")
     for i in codigo:
         print(f"::error file=verificacao/{i['caminho']},line={i['lin']}::Aula {i['aula']}: {i['msg']}")
     sys.exit(1 if codigo else 0)
 
 print("## Código das aulas\n")
-print(f"**{len(codigo)} erros no código · {len(exe)} partes do exercício · {len(dep)} erros por dependência de outra parte · {len(sug)} sugestões**\n")
+print(f"**{len(codigo)} erros no código · {len(exe)} partes do exercício · {len(dep)} erros por arquivo sem modelo · {len(sug)} sugestões**\n")
 
 
 def lista(titulo, grupo, explicacao):
@@ -90,8 +91,8 @@ for i in dep:
         m = re.search(r"exist: '([^']+)'", i["msg"])
         faltando[(i["aula"], m.group(1) if m else i["msg"])] += 1
 if faltando:
-    print("### Arquivos de outras partes que as aulas importam\n")
-    print("O aluno traz estes arquivos de projetos anteriores (por exemplo, o `core_game` da Parte 8). Os erros desses arquivos não entram em \"erros no código\".\n")
+    print("### Arquivos importados que nenhuma aula entrega pronto\n")
+    print("O aluno escreve estes arquivos a partir do texto da aula ou os traz de outra parte (como o `core_game` da Parte 8). Os erros de quem os importa não entram em \"erros no código\".\n")
     for (aula, uri), _ in sorted(faltando.items()):
         print(f"- Aula {aula}: `{uri}`")
     print()
