@@ -1,5 +1,7 @@
 # Oficina Flutter 3 · Flame de verdade
 
+**No ar:** [oficina-flutter-3.vercel.app](https://oficina-flutter-3.vercel.app) · [Ateliê de Sprites](https://oficina-flutter-3.vercel.app/atelie-sprites/) · [Ateliê de Mapas](https://oficina-flutter-3.vercel.app/atelie-mapas/)
+
 Material da terceira oficina de Flutter da FICR: 85 aulas em que o caramelo da Oficina Flutter 2 sai do simulador e estrela catorze jogos feitos com Flutter e Flame. Em cada aula vem primeiro a teoria, depois a prática com os passos FAÇA, o gabarito, a lista "Pronto quando" e um quiz de 3 perguntas.
 
 ## O que tem aqui
@@ -48,4 +50,4 @@ Os arquivos de exercício são incompletos de propósito (os trechos `// FAÇA`)
 
 ## Publicar
 
-A pasta `site/` é estática. Na Vercel, importe o repositório: o `vercel.json` já aponta para ela, sem etapa de build.
+A pasta `site/` é estática e está na Vercel (time JsJ, projeto `oficina-flutter-3`). Cada envio para a `main` publica de novo, sem etapa de build: o `vercel.json` aponta para `site/`.
