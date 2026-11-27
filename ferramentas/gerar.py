@@ -1,0 +1,201 @@
+"""Gera tudo o que o repositório publica a partir de fonte/.
+
+    python3 ferramentas/gerar.py
+
+Saídas:
+  site/                       Oficina, Ateliê de Sprites e Ateliê de Mapas (Vercel publica esta pasta)
+  projeto_inicial/            o projeto Caramelo Corre da Aula 1
+  aulas/NN-titulo/            enunciado, arquivos do exercício e gabarito de cada aula
+  verificacao/                pacote Flutter com o código Dart de todas as aulas, para o flutter analyze
+"""
+import base64, contextlib, html, io, json, os, re, shutil, subprocess, sys, unicodedata
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FONTE = os.path.join(RAIZ, "fonte")
+SITE = os.path.join(RAIZ, "site")
+
+# Endereços dos Ateliês dentro do Claude, trocados pelos caminhos do site publicado.
+LINKS = {
+    "https://claude.ai/artifact/6pjEZXtJ4KGoUDuiYbRshS": "atelie-sprites/",
+    "https://claude.ai/artifact/2aNGpoADLJKoHHPBZN6LnZ": "atelie-mapas/",
+}
+
+# Pacotes que aparecem nos imports das aulas como "o projeto do aluno".
+PACOTES_DO_ALUNO = ["caramelo_corre", "core_game", "lenda_do_caramelo", "caramelo_bairro", "caramelo_nos_tuneis"]
+
+
+def slug(s):
+    s = unicodedata.normalize("NFD", s).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")[:50].strip("-")
+
+
+def texto(h):
+    """HTML simples das aulas para Markdown legível."""
+    h = re.sub(r"<pre[^>]*>(.*?)</pre>", lambda m: "\n```\n" + m.group(1) + "\n```\n", h, flags=re.S)
+    h = re.sub(r"<h4>(.*?)</h4>", r"\n#### \1\n", h)
+    h = re.sub(r"<li>", "- ", h)
+    h = re.sub(r"</(p|li|tr|ul|ol|table)>", "\n", h)
+    h = re.sub(r"</t[dh]>", " | ", h)
+    h = re.sub(r"<(b|strong)>(.*?)</\1>", r"**\2**", h)
+    h = re.sub(r"<code>(.*?)</code>", r"`\1`", h)
+    h = re.sub(r"<[^>]+>", "", h)
+    h = html.unescape(h)
+    return re.sub(r"\n{3,}", "\n\n", h).strip()
+
+
+def carregar_oficina():
+    sys.path.insert(0, os.path.join(FONTE, "oficina"))
+    with contextlib.redirect_stdout(io.StringIO()):
+        import build  # noqa: E402  (gera fonte/oficina/index.html como efeito colateral)
+    os.remove(os.path.join(FONTE, "oficina", "index.html"))
+    return build
+
+
+def gerar_site(build):
+    if os.path.exists(SITE):
+        shutil.rmtree(SITE)
+    os.makedirs(SITE)
+    subprocess.run([sys.executable, os.path.join(FONTE, "oficina", "build.py"), os.path.join(SITE, "index.html")],
+                   check=True, stdout=subprocess.DEVNULL)
+    pagina = open(os.path.join(SITE, "index.html"), encoding="utf-8").read()
+    for de, para in LINKS.items():
+        pagina = pagina.replace(de, para)
+    open(os.path.join(SITE, "index.html"), "w", encoding="utf-8").write(pagina)
+
+    def atelie(pasta, trocas):
+        t = open(os.path.join(FONTE, pasta, "template.html"), encoding="utf-8").read()
+        for marca, arq in trocas.items():
+            t = t.replace(marca, open(os.path.join(FONTE, pasta, arq), encoding="utf-8").read().strip())
+        os.makedirs(os.path.join(SITE, pasta))
+        open(os.path.join(SITE, pasta, "index.html"), "w", encoding="utf-8").write(t)
+
+    atelie("atelie-sprites", {"__BIB__": "biblioteca.json", "__PALETA__": "paleta.json"})
+    atelie("atelie-mapas", {"__LIB__": "lib.json"})
+
+
+def gerar_projeto_inicial(build):
+    destino = os.path.join(RAIZ, "projeto_inicial")
+    if os.path.exists(destino):
+        shutil.rmtree(destino)
+    for nome, conteudo in build.PROJETO:
+        caminho = os.path.join(destino, nome)
+        os.makedirs(os.path.dirname(caminho), exist_ok=True)
+        open(caminho, "w", encoding="utf-8").write(conteudo)
+    shutil.copytree(os.path.join(FONTE, "oficina", "sprites"), os.path.join(destino, "assets", "images"))
+
+
+def caminho_dart(nome):
+    """'lib/x.dart' -> 'lib/x.dart'; 'lib/x.dart (trecho)' -> None (é só um pedaço de arquivo)."""
+    m = re.fullmatch(r"((?:lib|test)/[\w/]+\.dart)", nome.strip())
+    return m.group(1) if m else None
+
+
+def gerar_aulas(build):
+    destino = os.path.join(RAIZ, "aulas")
+    if os.path.exists(destino):
+        shutil.rmtree(destino)
+    partes = {p["n"]: p["nome"] for p in build.PARTES}
+    indice = ["# Aulas\n", "Cada pasta tem o enunciado (README.md), os arquivos do exercício e o gabarito.\n"]
+    parte_atual = None
+    for a in build.aulas:
+        pasta = f"{a['id']:02d}-{slug(a['titulo'])}"
+        base = os.path.join(destino, pasta)
+        os.makedirs(base)
+        if a["parte"] != parte_atual:
+            parte_atual = a["parte"]
+            indice.append(f"\n## Parte {parte_atual} · {partes[parte_atual]}\n")
+        indice.append(f"- [Aula {a['id']} · {a['titulo']}]({pasta}/README.md)")
+
+        md = [f"# Aula {a['id']} · {a['titulo']}\n", f"_{a['resumo']}_\n",
+              f"Usa: {', '.join(a['usa'])}\n" if a["usa"] else "",
+              "## Teoria\n", texto(a["teoria"]), "\n## Prática\n"]
+        md += [f"{i}. {texto(p)}" for i, p in enumerate(a["passos"], 1)]
+        if a["arquivos"]:
+            md.append("\n## Arquivos do exercício\n")
+            for nome, conteudo in a["arquivos"]:
+                cam = caminho_dart(nome) or nome
+                if caminho_dart(nome):
+                    arq = os.path.join(base, "exercicio", cam)
+                    os.makedirs(os.path.dirname(arq), exist_ok=True)
+                    open(arq, "w", encoding="utf-8").write(conteudo.strip() + "\n")
+                    md.append(f"- [`{cam}`](exercicio/{cam})")
+                else:
+                    md.append(f"\n**{nome}**\n\n```\n{conteudo.strip()}\n```")
+        md.append("\n## Pronto quando\n")
+        md += [f"- [ ] {texto(p)}" for p in a["pronto"]]
+        md.append("\n## Gabarito\n\nEstá em [GABARITO.md](GABARITO.md). Tente antes de abrir.\n")
+        open(os.path.join(base, "README.md"), "w", encoding="utf-8").write("\n".join(x for x in md if x != "") + "\n")
+
+        gab = [f"# Gabarito da Aula {a['id']}\n"]
+        for nome, conteudo in a["gabarito"]:
+            gab.append(f"## {nome}\n\n```dart\n{conteudo.strip()}\n```\n")
+        open(os.path.join(base, "GABARITO.md"), "w", encoding="utf-8").write("\n".join(gab))
+    open(os.path.join(destino, "README.md"), "w", encoding="utf-8").write("\n".join(indice) + "\n")
+
+
+PUBSPEC_VERIFICACAO = """name: verificacao
+description: Todo o código Dart das aulas da Oficina Flutter 3, reunido para o flutter analyze.
+publish_to: 'none'
+version: 1.0.0
+
+environment:
+  sdk: ^3.5.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: any
+"""
+
+ANALISE_VERIFICACAO = """include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  errors:
+    # Arquivos de exercício têm parâmetros e variáveis que o aluno ainda vai usar.
+    unused_local_variable: ignore
+    unused_field: ignore
+    unused_element: ignore
+    unused_import: ignore
+"""
+
+
+def gerar_verificacao(build):
+    """Um pacote com lib/aula_NN/... para cada arquivo .dart completo das aulas."""
+    destino = os.path.join(RAIZ, "verificacao")
+    if os.path.exists(destino):
+        shutil.rmtree(destino)
+    os.makedirs(destino)
+    open(os.path.join(destino, "pubspec.yaml"), "w").write(PUBSPEC_VERIFICACAO)
+    open(os.path.join(destino, "analysis_options.yaml"), "w").write(ANALISE_VERIFICACAO)
+    pacotes = set()
+    total = 0
+    for a in build.aulas:
+        for nome, conteudo in a["arquivos"]:
+            cam = caminho_dart(nome)
+            if not cam:
+                continue
+            pasta = "lib" if cam.startswith("lib/") else "test"
+            rel = cam.split("/", 1)[1]
+            alvo = os.path.join(destino, pasta, f"aula_{a['id']:02d}", rel)
+            for p in PACOTES_DO_ALUNO:
+                conteudo = conteudo.replace(f"package:{p}/", f"package:verificacao/aula_{a['id']:02d}/")
+            pacotes.update(re.findall(r"import 'package:([a-z_0-9]+)/", conteudo))
+            os.makedirs(os.path.dirname(alvo), exist_ok=True)
+            open(alvo, "w", encoding="utf-8").write(conteudo.strip() + "\n")
+            total += 1
+    pacotes -= {"flutter", "flutter_test", "verificacao"}
+    open(os.path.join(destino, "pacotes.txt"), "w").write("\n".join(sorted(pacotes)) + "\n")
+    return total, sorted(pacotes)
+
+
+if __name__ == "__main__":
+    b = carregar_oficina()
+    gerar_site(b)
+    gerar_projeto_inicial(b)
+    gerar_aulas(b)
+    n, pacotes = gerar_verificacao(b)
+    print(f"site, projeto_inicial e {len(b.aulas)} aulas gerados; {n} arquivos Dart em verificacao/ ({', '.join(pacotes)})")

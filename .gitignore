@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.dart_tool/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+pubspec.lock
+analise.txt
+.DS_Store

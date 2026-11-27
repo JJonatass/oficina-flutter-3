@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ateliê de Sprites</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: bancada de trabalho, calma e precisa; a arte do aluno é a estrela.
+   IDEA: a mesa de luz de um animador: papel quadriculado no centro, papel vegetal com o quadro anterior por baixo, folha de quadros embaixo.
+   PICTURE: a própria tela de desenho, grande, com o caramelo da Oficina 2 já carregado e a prévia tocando ao lado.
+   COLOUR and TYPE: paleta das Oficinas (azul #0B64D8, cinzas frios), IBM Plex Sans e JetBrains Mono para números.
+   LAYOUT: ferramentas à esquerda, tela no centro, prévia/cores/animações à direita, quadros embaixo; abaixo de 900px empilha. */
+:root{color-scheme:light dark;
+--bg:light-dark(#E9EDF2,#0B1018);--panel:light-dark(#FFFFFF,#141C27);--panel2:light-dark(#F3F6F9,#1B2532);
+--ink:light-dark(#0F1B2D,#E6EDF6);--ink2:light-dark(#55657C,#93A4BB);--line:light-dark(#D3DBE5,#263347);
+--accent:light-dark(#0B64D8,#5AA2FF);--accent-ink:light-dark(#fff,#071222);--soft:light-dark(#DCE9FD,#16305A);
+--xad1:light-dark(#FFFFFF,#2A3240);--xad2:light-dark(#E4E8EE,#222936);--err:light-dark(#C42B3B,#FF6B7A)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+.top h1{font-size:18px;margin:0 8px 0 0;white-space:nowrap}
+.top input.nome{width:180px;min-height:40px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);font-size:16px}
+.top .info{font:13px "JetBrains Mono",monospace;color:var(--ink2);margin-right:auto}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--panel);font-weight:600;font-size:14px;white-space:nowrap}
+.btn:hover{border-color:var(--accent)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn svg{width:18px;height:18px;flex:none}
+.btn.mini{min-height:36px;padding:0 9px}
+.btn[aria-pressed=true]{background:var(--soft);border-color:var(--accent);color:var(--accent)}
+
+.app{display:grid;grid-template-columns:64px minmax(0,1fr) 300px;grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"ferr tela lado" "linha linha linha";height:calc(100vh - 57px);min-height:560px}
+.ferr{grid-area:ferr;background:var(--panel);border-right:1px solid var(--line);padding:8px 6px;display:flex;flex-direction:column;gap:4px;overflow-y:auto}
+.ferr button{width:50px;height:46px;border-radius:9px;border:1px solid transparent;background:none;display:grid;place-items:center}
+.ferr button:hover{background:var(--panel2)}
+.ferr button[aria-pressed=true]{background:var(--soft);border-color:var(--accent);color:var(--accent)}
+.ferr svg{width:24px;height:24px}
+.ferr hr{width:100%;border:0;border-top:1px solid var(--line);margin:4px 0}
+.ferr .tam{font:600 12px "JetBrains Mono",monospace}
+
+.tela{grid-area:tela;position:relative;overflow:auto;display:flex;flex-direction:column}
+.barra-tela{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 12px;font-size:13px;color:var(--ink2)}
+.barra-tela .sep{width:1px;height:24px;background:var(--line);margin:0 4px}
+.barra-tela label{display:inline-flex;gap:6px;align-items:center;min-height:36px;cursor:pointer}
+.barra-tela input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
+.palco{flex:1;display:grid;place-items:center;padding:16px;min-height:0}
+#cv{image-rendering:pixelated;touch-action:none;cursor:crosshair;box-shadow:0 0 0 1px var(--line),0 12px 40px rgba(0,0,0,.18);
+ background-color:var(--xad1);background-image:linear-gradient(45deg,var(--xad2) 25%,transparent 25%,transparent 75%,var(--xad2) 75%),linear-gradient(45deg,var(--xad2) 25%,transparent 25%,transparent 75%,var(--xad2) 75%);background-size:16px 16px;background-position:0 0,8px 8px}
+.coord{position:absolute;right:12px;bottom:8px;font:12px "JetBrains Mono",monospace;color:var(--ink2)}
+
+.lado{grid-area:lado;background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:16px}
+.lado h2{font-size:13px;margin:0 0 8px;color:var(--ink2);font-weight:600}
+.previa{position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+#pv{display:block;width:100%;height:190px;image-rendering:pixelated;background:linear-gradient(#BFE6F9,#E9F6FC 70%,#B9D88A 70%,#9CC56A)}
+.pv-ctl{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:13px}
+.pv-ctl input[type=number]{width:62px;min-height:36px;padding:0 6px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);font-size:16px}
+.cor-atual{display:flex;gap:10px;align-items:center;margin-bottom:8px}
+.cor-atual input[type=color]{width:52px;height:40px;border:1px solid var(--line);border-radius:8px;padding:2px;background:var(--panel2)}
+.cor-atual code{font:13px "JetBrains Mono",monospace}
+.paleta{display:grid;grid-template-columns:repeat(auto-fill,minmax(26px,1fr));gap:4px}
+.paleta button{aspect-ratio:1;border-radius:6px;border:1px solid rgba(0,0,0,.25);padding:0;min-height:26px}
+.paleta button.on{outline:3px solid var(--accent);outline-offset:1px}
+.anims{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.anims li{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:9px;border:1px solid var(--line);cursor:pointer;min-height:44px}
+.anims li.on{background:var(--soft);border-color:var(--accent)}
+.anims li canvas{width:36px;height:36px;image-rendering:pixelated;flex:none;background:var(--panel2);border-radius:5px}
+.anims li b{font-size:14px}
+.anims li span{font-size:12px;color:var(--ink2);margin-left:auto;white-space:nowrap}
+.dica{font-size:13px;color:var(--ink2);margin:0}
+.so-blocos{display:none}body.blocos .so-blocos{display:block}body.blocos .so-pers{display:none!important}.barra-tela .so-blocos{display:none}body.blocos .barra-tela .so-blocos{display:inline-flex}body.blocos .pv-ctl.so-blocos{display:flex}
+.bloco-campos{display:grid;gap:8px}
+.bloco-campos input[type=text],.bloco-campos select{min-height:40px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);font-size:16px;width:100%}
+.bloco-campos label.chk{display:flex;gap:8px;align-items:center;min-height:36px;cursor:pointer}
+.bloco-campos input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
+body.blocos .quadros{flex-wrap:wrap;max-height:236px;overflow-y:auto}
+.quadro b.solido{position:absolute;right:8px;top:6px;font:600 10px 'JetBrains Mono',monospace;background:#0A8467;color:#fff;border-radius:4px;padding:0 4px}
+.quadro small{display:block;font-size:11px;text-align:center;max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink2)}
+
+.linha{grid-area:linha;background:var(--panel);border-top:1px solid var(--line);padding:8px 12px}
+.linha-ctl{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.linha-ctl .titulo{font-weight:600;margin-right:8px}
+.quadros{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 6px}
+.quadro{flex:none;position:relative;border:2px solid var(--line);border-radius:10px;padding:4px;background:var(--panel2);cursor:pointer}
+.quadro.on{border-color:var(--accent);background:var(--soft)}
+.quadro canvas{display:block;width:76px;height:76px;image-rendering:pixelated;background-color:var(--xad1);background-image:linear-gradient(45deg,var(--xad2) 25%,transparent 25%,transparent 75%,var(--xad2) 75%),linear-gradient(45deg,var(--xad2) 25%,transparent 25%,transparent 75%,var(--xad2) 75%);background-size:10px 10px;background-position:0 0,5px 5px}
+.quadro i{position:absolute;left:8px;top:6px;font:600 11px "JetBrains Mono",monospace;font-style:normal;background:var(--panel);border-radius:4px;padding:0 4px}
+.quadro.add{display:grid;place-items:center;width:88px;height:88px;border-style:dashed;color:var(--ink2);font-weight:600}
+
+.modal{position:fixed;inset:0;background:rgba(5,10,20,.55);display:none;place-items:center;z-index:50;padding:16px}
+.modal.on{display:grid}
+.caixa{background:var(--panel);border-radius:16px;max-width:720px;width:100%;max-height:88vh;overflow:auto;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.caixa h3{margin:0 0 6px;font-size:20px}
+.caixa p{margin:0 0 12px;color:var(--ink2)}
+.caixa .acoes{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:16px}
+.campo{display:grid;gap:4px;margin:10px 0}
+.campo select,.campo input{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);font-size:16px}
+.bib{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.bib button{display:grid;gap:6px;justify-items:center;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);text-align:center;font-size:13px}
+.bib button.on{border-color:var(--accent);background:var(--soft)}
+.bib canvas{width:96px;height:96px;image-rendering:pixelated}
+.bib small{color:var(--ink2)}
+.aviso{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60;max-width:90vw}
+.aviso.on{opacity:1}
+pre.dart{background:#0D1520;color:#D6E2F2;border-radius:10px;padding:12px;font:12.5px/1.5 "JetBrains Mono",monospace;overflow:auto;max-height:260px}
+.img-fb{max-width:100%;image-rendering:pixelated;border:1px solid var(--line);border-radius:8px;background:#fff}
+
+@media(max-width:900px){
+.app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(380px,60vh) auto auto;grid-template-areas:"ferr" "tela" "linha" "lado";height:auto}
+.ferr{flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--line)}
+.ferr hr{display:none}
+.lado{border-left:0;border-top:1px solid var(--line)}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Ateliê de Sprites</h1>
+  <input class="nome" id="nome" aria-label="Nome do personagem" value="Caramelo">
+  <span class="info" id="info">48×48</span>
+  <button class="btn" id="bNovo" type="button">Novo</button>
+  <button class="btn" id="bBib" type="button">Biblioteca da Oficina 2</button>
+  <button class="btn" id="bImportar" type="button">Importar PNG</button>
+  <button class="btn" id="bAbrir" type="button">Abrir projeto</button>
+  <button class="btn" id="bSalvar" type="button">Salvar projeto</button>
+  <button class="btn pri" id="bExportar" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Exportar para a Flame</button>
+  <input type="file" id="fPng" accept="image/png" hidden>
+  <input type="file" id="fProj" accept=".json,application/json" hidden>
+</header>
+
+<div class="app">
+  <nav class="ferr" id="ferr" aria-label="Ferramentas"></nav>
+
+  <section class="tela" aria-label="Tela de desenho">
+    <div class="barra-tela">
+      <button class="btn mini" id="zMenos" type="button" aria-label="Diminuir zoom">−</button>
+      <span id="zTxt" style="font:13px JetBrains Mono,monospace;min-width:44px;text-align:center">10×</span>
+      <button class="btn mini" id="zMais" type="button" aria-label="Aumentar zoom">+</button>
+      <span class="sep"></span>
+      <label class="so-pers"><input type="checkbox" id="oCebola" checked> Papel vegetal</label>
+      <label><input type="checkbox" id="oGrade" checked> Grade</label>
+      <label class="so-pers"><input type="checkbox" id="oGuias" checked> Chão e centro</label>
+      <label class="so-blocos"><input type="checkbox" id="oContinuo" checked> Desenho contínuo nas bordas</label>
+      <label class="so-blocos"><input type="checkbox" id="oEmendas"> Ver emendas</label>
+      <span class="sep"></span>
+      <button class="btn mini" id="bDesfazer" type="button" title="Ctrl+Z">Desfazer</button>
+      <button class="btn mini" id="bRefazer" type="button" title="Ctrl+Y">Refazer</button>
+    </div>
+    <div class="palco"><canvas id="cv"></canvas></div>
+    <div class="coord" id="coord"></div>
+  </section>
+
+  <aside class="lado">
+    <section>
+      <h2>Prévia</h2>
+      <div class="previa"><canvas id="pv" width="300" height="190"></canvas></div>
+      <div class="pv-ctl so-blocos">
+        <label>Comparar com o bloco <select id="cmp" style="min-height:36px;border:1px solid var(--line);border-radius:8px;background:var(--panel2)"></select></label>
+      </div>
+      <div class="pv-ctl so-pers">
+        <button class="btn mini" id="bTocar" type="button" aria-pressed="true">Pausar</button>
+        <label>Quadros/s <input type="number" id="fps" min="1" max="30" value="8"></label>
+        <label>Andar na prévia <input type="number" id="desloc" min="0" max="300" step="10" value="0"></label>
+      </div>
+    </section>
+    <section>
+      <h2>Cor</h2>
+      <div class="cor-atual"><input type="color" id="cor" value="#D68C3E" aria-label="Cor atual"><code id="corTxt">#D68C3E</code><button class="btn mini" id="bAddCor" type="button">Pôr na paleta</button></div>
+      <div class="paleta" id="paleta"></div>
+      <p class="dica" style="margin-top:8px">Alt + clique na tela pega uma cor. Clareia e escurece mudam a cor do pixel em pequenos passos, bom para sombra e luz.</p>
+    </section>
+    <section class="so-blocos">
+      <h2>Bloco selecionado</h2>
+      <div class="bloco-campos">
+        <label>Nome <input type="text" id="bNomeBloco" placeholder="grama, tijolo, pedra…"></label>
+        <label class="chk"><input type="checkbox" id="bSolido"> Sólido (vira parede no jogo)</label>
+        <label>Colunas na folha <select id="bColunas"><option>4</option><option selected>8</option><option>12</option><option>16</option></select></label>
+      </div>
+      <p class="dica" style="margin-top:8px">O número de cada bloco é o mesmo id que o Tiled usa. Nome e sólido vão para o tileset como propriedades.</p>
+    </section>
+    <section class="so-pers">
+      <h2>Animações</h2>
+      <ul class="anims" id="anims"></ul>
+      <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
+        <button class="btn mini" id="bNovaAnim" type="button">+ Animação</button>
+        <button class="btn mini" id="bRenAnim" type="button">Renomear</button>
+        <button class="btn mini" id="bDelAnim" type="button">Apagar</button>
+      </div>
+    </section>
+  </aside>
+
+  <section class="linha" aria-label="Quadros da animação">
+    <div class="linha-ctl">
+      <span class="titulo" id="tituloLinha">Quadros</span>
+      <button class="btn mini" id="qDup" type="button">Duplicar</button>
+      <button class="btn mini" id="qDel" type="button">Apagar</button>
+      <button class="btn mini" id="qEsq" type="button" aria-label="Mover quadro para a esquerda">◀ Mover</button>
+      <button class="btn mini" id="qDir" type="button" aria-label="Mover quadro para a direita">Mover ▶</button>
+      <span class="sep" style="width:1px;height:24px;background:var(--line);margin:0 4px"></span>
+      <button class="btn mini" id="qEspelhar" type="button">Espelhar</button>
+      <button class="btn mini" id="qLimpar" type="button">Limpar</button>
+      <span style="font-size:13px;color:var(--ink2);margin-left:6px">Empurrar desenho:</span>
+      <button class="btn mini" data-empurra="0,-1" type="button" aria-label="Para cima">↑</button>
+      <button class="btn mini" data-empurra="0,1" type="button" aria-label="Para baixo">↓</button>
+      <button class="btn mini" data-empurra="-1,0" type="button" aria-label="Para a esquerda">←</button>
+      <button class="btn mini" data-empurra="1,0" type="button" aria-label="Para a direita">→</button>
+    </div>
+    <div class="quadros" id="quadros"></div>
+  </section>
+</div>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="caixa" id="caixa"></div></div>
+<div class="aviso" id="aviso" role="status"></div>
+
+<script>
+{
+const BIB = [{"nome": "heroi", "desc": "Herói: o vira-lata caramelo andando para a direita (4 quadros de 48×48)", "fw": 48, "fh": 48, "n": 4, "png": "iVBORw0KGgoAAAANSUhEUgAAAMAAAAAwCAYAAABHTnUeAAADVUlEQVR4Xu2cL28VQRTFHwRVTaorCalCIBFoVBWysiFIBB8BUYlAkUo+QDWiskGSBtVUEzQWMiH7mM6bP+fu3Duz++b8koo203vPnL13ZvbttpsNIYQQQgghhBBCCCHmXJw++eO+zBMZQf19qfX/YU/5fuGvsQmovy8a/ndrgFjBr6kJqL8vWv4/Sk3DT3B68eNBi+k+Pz7c3Jwf3jsOPX13BefuodmnVr9Pj7nU6u+hudb/bjtAKNyZH+Pm/MXi7w+cdurvR43/XRsgJ9xnqU1A/X3R8D95BLIkLOhXH39v012+PbBMrQL190XT/+Y7QKvV3OqGupV+K1rpX4v/TRuglflWUH9fLPxPfsJicUc/dwJHL1/fc/745PP2+9u7bztzCFcfrU+xWul30P9dLPyHdgCr7ayEK/yw+BG0Cr6WufpD6P88EP+hBujBnMJP0aOANPX3QFP/kv0vPmTSPE6gW1jJ/INnb4q6J6j/P/T/H379NNsBUPNLSIpfE+rfLZ6WWPlfbIDW5+nc6j+n+Klfxmj+ix+EuU6UvJ/jkHSvX+S/zt5vX4N4/OkDfOzJQf15RvO/uAM4wlXUFRFa1Og4S6i/L0v2H2qAWBNMK3uqwCVN0oLYUSinkfp1War/4mOF9YouPV5Jof48o/kP7wDSs/xcLAvUMvaEZQ7L2KPqFzUAIfsG3AAtVh/LVYj6cSy8soiZQpILbgBC9hGoASQdpYVmTs1YKJo5NWOhaObUjIWC5oQagJB9hQ1AhoYNQIZG/C7QROmVZSl3X79If6WKterX1h3S6jpoz2Ou7lk7gLZ4h0VMR+zlN4tcYUz3RBW9ESth/XS2NUvyX9wAFuKtdhWfqYha6N+3gtVkaf5D7wL5K5l/cVM/R7CI6RNbfXOFicwFGTPtOqEHGk2R21Fq4qfi1sRMXYtUTNTbidx4ybUX7wBrRetiIrTMtTZyTRwrboQwpvMfvQZDNABqhiYWOS1ijkKq8YZoANKXcEV2xVhatWNjfLRisgHI0LABSDOQIxwyJtwJShPIxYQehF1//xnNkfo5gkVMH6k2ZDwypkYDglQDgkXMFEguZIzU51RM7gArI/a3tbX/+sUi5lpgA6wQv2Bri3/CIiYhhBBCCFkkfwH/qbhVxqaezQAAAABJRU5ErkJggg=="}, {"nome": "osso_dourado", "desc": "Osso dourado brilhando (6 quadros de 48×48)", "fw": 48, "fh": 48, "n": 6, "png": "iVBORw0KGgoAAAANSUhEUgAAASAAAAAwCAYAAACxIqevAAAFCElEQVR4Xu3dQW4UMRAF0ATlHCySFXcACa6RJUgcIgfgEEhhyTVAgjuwShacAwlUA048jstV9rjcVc1/EpswmfnTbbur3DNwdgYAAAAAAAAAAAAAAAAAAAAAAAAAAI/evrz8TX+8HJPePL2Pt+YtD+zH+X7eytlhotTez6fv95u8z948vY+35i0P7M8mE9OCVPGsXoSkPCRl6nnsKlKm1ccT9qm6AKXB52WQSXnKyXL78fnhbL17//PorK16P7U8d1/vzz58vlCNoij5ueMpna/VvOWBR0cLkLeSW5OHW3xy+UJkvQjledJCQmgBItIilP9OkvJbZye9+fNMmvO1krc88NSzNOi4k1UOylVaeTi1yUvyn1ttqJbPy2W5uf41lJ+eb+SYaM3Iz7HMPfKaW+SBuvPayYjSApS4SV9WEtZqOVIFRLgqSMp/8OLL4/t5dWXyVkbzJ1HGz15bSG8tZyvPkwWo1QIQ7qTN0tsCeFuEZk3eKlp8frwxXYQs8ntugffUQnprOTV5Di1YeeVqTWrPLYwGTbDaJDuV1fNKbr/dSQ9RmZE/egvM4SaSJWlLJP97aU56zn9UAUkTs7yrZKXnKly7gknvY6VW68Xdhn+SP2u7DhVQwv18olp+rmqQjrvH8VMTpYXkRMp/VAFJA0QaYDP0LD7e5ZO3lE9i67Z2VCt/jTR+Vjh1/OS/X1aFKyqJcgsiz9O6gZFEy3+0AGnMKNVrRp6Xm7geJkI5efON51ru/Gfe8+d6Fk/LC9jI+ClFbyEj5r+gAZSvujT4NQNF85gZuBamZ+Cv1Fs1qKS2i1quvO0ieUs2wUj+fAxJ4+doz2py9pqeFrKFxnt+YbCshizmltf8hwpoD5OZu3vmRV4+1wZv9Pwe9S6mUuVpsTBocBfhkof8vS3wQwsWqQXwumD2KO9iqH63rBgWVBBakcbPaAtJZrR6UqVlySr/6POyX8XwsNrnWnso2uqh5/tYvcrjxV19R76KkXjLX14ItOfBkua41y5gm2Zv3M1sVT/qu6gbkvI/VECbngAF7g6Apheng2A5eQmVv1IJPMprfu7Yb3XxapFaYI+4xZREv4ua8j98F8zjCegl9Z8rpIXo6vVl9eW4hZREzx9ZpBYy+l3UPP9FeRVrXb0sq4j0umni1lZ/mrzUwmiqHiKVfzMnTJmJFqKb69NeIUL+iOOHUO7aRN5EtpfXqnoi6M2v+hyQ1xagxLVA5f6RxcCj5yyft7bf09oDip6f43X87KmFjLSFkmcVvwvWu6Kd6pQWhqRJnKo16QOAs7UWodbik0TOjxZynaG7qI6k/M3vgm3ZAhBuv4RbVFqtmUXV09LKknB3MWo85dd+FyzC+CltvQWRaO7m1UTLr/ouWJQWhrN68pLWa5btWq19y3nLz0ELOe5/vItK2H+QrLbhvGoilNVDqoTKFobLk35/VV5Jb57ex1uT8tQ2oiOMH03106riLFEl01sFSS2wZgtgFm3+w52gnnZhFSmTl8UF/vJ2vrTteGvzNloL2fowrPbiPap2vDVbKOH/UXrwg5v0W10sNHlaHyNICxC352iBq/4TqYrJF6EI+Xfx3/KAL1LLtpqUZy8tZJLaH+uqh6PdQiFTP4wHEBVXLSWrqzgpD4l6FzU/pliAAP7RtGwr9ebpfbw1b3kAQqCJo6lAVunN0/t4a97yAAAAAAAAAAAAAAAAAAAAAAAAAMBO/AHKki9Tb8p3rwAAAABJRU5ErkJggg=="}, {"nome": "osso", "desc": "Osso flutuando e brilhando (6 quadros de 48×48)", "fw": 48, "fh": 48, "n": 6, "png": "iVBORw0KGgoAAAANSUhEUgAAASAAAAAwCAYAAACxIqevAAAFEElEQVR4Xu3dMW4USxAGYBuZazhAhJwAERByCgKQEAdwxAGIfACEBAGnICRAnIAQEfgaBKBaaLu3XdVVPZ7qqRr+T3qJGe/+O9PdUzWz43dyAgAAAAAAAAAAAAAAAAAAAAAAAAAAN148efCb/ouyT0bzjG7vLVoe2I/T/XyUk8NE4T7Px68/N/mco3lGt/cWLQ/szyYT04NW8cxehLQ8pGQa2XYWLdPs/Qn7xC5AZfBFGWRannayvPv85XC0Xj97enTUZn0eLs+P799OLi/emEZRlvzS/tSO12zR8sCNowUoWsltySMtPrV6IfJehOo8ZSEhtAARbRGqf6co+b2zk9H8dSbL8ZopWh647V4ZdNLBagflLL08Em7ykvrnXhdU29eVslxcvl2Un15vyT6xWiO/xDP3kvfcIg/wTrmDkaUFaEmTvq0kvHE5SgVEpCpIy0/uXz2/jv/y1ZXLR1mav8gyfvbaQkZrOXt5bi1AvRaASAdtLaMtQLRFaK3Jy6HF59f5J9dFyCN/5BZ4Ty1ktJbTkufQgrVnrt6kjtzCWNAE4ybZXXm9rubD+3NtE5M18mdvgSXSRPKkXRKp/12bk5HzH1VA2sRs7yp5GTkLc2cw7XPM1Gu9pNvwbf667aIKqJB+viYuv1Q1aPs94vjhZGkhJZnyH1VA2gDRBtgaRhaf6OrJ26onsXdbu1QvP0cbPzPcdfzUv99WhTMqifYSRJ2ndwOjyJb/aAGyWKNU5yx5XWniRpgI7eStLzxzueufRc9fG1k8PU9gS8ZPK3sLmTH/GQ2getWlwW8ZKJZt1iC1MCMDf6bRqsGitF3UctVtF6lbsjUsyV+PIW381Nes1s7OGWkhe2i81ycGz2rIY25FzX+ogPYwmaW7Z1HU5TM3eLPnj2h0MdUqT4+FwVKFSSfhVsb81y1YphYg6oI5or2LYfndtmKYUUFYZRo/S1tIskarx/F6XW6B81hIl+YXH8XwCGkhnbV611Cs1cPI81ij2v1l+RzSQJREy9+eCKzHwZNlv3MnsAjZOb3qx3oXdUta/usKKOoBKKQ7AJZenHaC5+QlVP5qJfBSUfNL+36rk1eP1gJHJC2mJPtd1JL/+lmwiAdglHYLdoayED189Jh9O2khJdnzZ5aphcx+F7XOf9aexXpnL88qorxvmbjc6k+Tl1oxS9VDtPJvzQnTZqKFqLfYWGTIn3H8EMrNTeSt9aqeDEbzm74HFLUFaEktUHv9yGPg0Wu2r8s9dNr7cxzZ80uijp89tZCZLqHUWdVnwUZXtLu6SwtDyiQu1Zr2BcC19Rah3uJTZM6PFnKeJXdRIyn5u8+CbdkCEKmFkRaVXmvmUfX09LIU0l0MTqT81mfBMoyf1taXIArL3TxOtvymZ8GytDCS2ZOX9N6zbde49q0WLb8ELeRy/+NdVCL+QTLugvOsidBWD6USalsYKU/5/Vl5NaN5Rrf3puXhLkRnGD+W6qdXxXmiSma0CtJaYMslgLVY8x/uBI20C7NomaIsLvBXtONlbcd7F2+ztZC9L8NaT95Lcfvbcgkl/R+lhzikSb/VycKSp/c1grIASdccPUjVf6FVMfUilCH/Lv63PBCL1rLNpuXZSwtZlPbHu+qRWC+hkFW/jAeQlVQtFbOrOC0PyXoXtd6nWIAA/rG0bDON5hnd3lu0PAAp0MSxVCCzjOYZ3d5btDwAAAAAAAAAAAAAAAAAAAAAAAAAsBN/AJ+shdahhpdNAAAAAElFTkSuQmCC"}, {"nome": "caramelo_sentado", "desc": "Caramelo sentado abanando o rabo (2 quadros de 48×48)", "fw": 48, "fh": 48, "n": 2, "png": "iVBORw0KGgoAAAANSUhEUgAAAGAAAAAwCAYAAADuFn/PAAACPElEQVR4Xu2aoU4DQRCGC0FVk2okIVUIJAKNQiErCUEieAREJQJFKnkANAJJkKRBkWqCxkJW3GV76d3Nzs4/M0f2S5q0or1v59/Z7m07GhUKhUKhUCgUDFjM9n/Dw+DSIuT6b4tYMIkLP8QQJPzNAthU8CGFIOW/w5y8EI6mk9FyPllbjg6uX7YgFwPA8TfrgJggHh6bWM6P3X8/5PibBtAlHuM1BAl/kyWoWdDTu5+63k9XY8DiIIukv3oHeJ3NVKT9VQOQltcG4a+6w+AOYO/kfK3W07OH+vXn6k1tDAh/k+8AKs3CDw2Kv+oSlAJF3jNUf5cd0CevuexwSPFX6wDu+tlkfHiptuYj7kWa/moBUOmaPVbFTyHVX2UJSpn9cZG/L27qY4jd+1uTmR9A+sM7IEXeI2h/aABoeTQa/rC25sp7OX7W8od0AFfeC5r+4gFoyiPQ9m/dBcU/uc0WH6Slqk8+3qKtnh8R9cvCwl+sA/rkvWPlLxKAlbwUlv7ZAVjKS2DtnxWAtXwuHvzZAXiQz8GLPysAL/JcPPmTAhjSP9b68FT8ACmAQBWCtwFQCd4e3VtvxKqbr1D4+Dl1wBa0dWrbv+48kNQBngcyVHoDCLM/zKxSfAykX8Skio8+/0EvlQj/3g4IaJ3RS12HengoDcefFMAQCSFYBZEC6Zi5grONi2dF1/s5sycFjnuz+xH+/7YDmqAD5pIUAGoQqM/VCiHHn7QLinl9/+KGnfVeKbz5J3VAQZ4SgDF/o9oTfeUcR7gAAAAASUVORK5CYII="}, {"nome": "caramelo_pulo", "desc": "Caramelo pulando (48×48)", "fw": 48, "fh": 48, "n": 1, "png": "iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAABtElEQVR4Xu2ZoU5DMRSG7whqmkwjCZlCIBFoFGpykhAkgkdATCJQZJIHmEbwAMgFyQOgZyGHpE3X9Pb857S77UK/5Dpuz///57S3C13XaDQa/5rl/OSHHm0IB9oXc+AK15ooZiAkWGPisC9Jd7H58nOUI3GO8+mkWy8mW+N0ev8erV2sAy4knJ4Q68VFdH8UNRAT7hIz0TtCu8QXdPW0seVWd2NR6cE7wI2ElEEN5BZPFBkhH25sji9n3eZjZjfz9PrFLgF1QHM+54CE0xMDMlACTriB/UD56ad81NA9wIkfn91a3YN1ABXP4YonWAMpiWuIpe+LV51ClCR3P/GRpO+K/L55sCfP0fNjcNzZDhB+F0gQKgr9Oy2QgZAJImZEYjKFYFti7DpR6XjCHTCJp6SFIA1IZKBGYAPSZFKQ1IIN1ApkQJJILtCakIGaaQZKo/5Fxl15pXy9vUpf+YMdodDlLbd4Qrsma8BgPvHaQgiatXvvQqFjTHpP0eDWRepBHaCFkMVyg3wLggaQF2tha4R84SVSN6BaekeopHgCrQ/tgZoZlfhHhoY+nXvfgb030Ggk8gsoAaON4napQwAAAABJRU5ErkJggg=="}, {"nome": "caramelo_latindo", "desc": "Caramelo latindo, boca fechada e aberta (2 quadros de 48×48)", "fw": 48, "fh": 48, "n": 2, "png": "iVBORw0KGgoAAAANSUhEUgAAAGAAAAAwCAYAAADuFn/PAAACMElEQVR4Xu2YoU4DQRCGD4KqJtVIQqoQSAQahaqsJASJ4BEQlYSgSCUPgEYgCakiDYpUE3QtZMRdlsvu7czuzM1emC85Q+jMf/PPTLdbVYZhGIZhGIYCi9n+DzwKqVnI1b/NoiIRt/BDNIFDv5oBvoIPyQQu/Tuh5nUTzBYfW4lNTuJoMq5W8/GfdXRw9ZKUeyj61SbABQoPj4/V/Lj474cc/aoGdAl3KdUEDv3BFSRJu6Cnt5sm3dPlSDI1C5z6e5+AUrsZC7f+Xg3gFt83EvpVVlCb2NrZO5lWm+W0+TKenD00IT7Xb0mnJE5y9KMmQOt8DoWHJxct/UBMP8oADWLChwDmHaLj2+6enB9l2B0aEz46vIjqrtHQD2B/QPY2Adjix6AUnxOKfmzxgagBOR2fQlf3pxS/b/2U4gPkUxB0AjUJpXvcIn+fXzcnn937G/Ta6UJa/2Z55706CTVPdAKAdhfBS2CLiv0/SUrWjzLAZwLQZQTFpD7wraIS9JPHWrqjqeuNSmn60RNQdzz1halIFkgydg01B8kAgx+0AVRnc5DIJREzBCUX2gBDBpQBFEe54MzJGQsLNifKAEMOM0AZM0AZ8l1QTezKmMr6+ZH6kSxK0Z80AdziAYmYISRypcYkG5CaCINkbKnJdUnRT15B7rWqe9Si3uGEPos9vqVSmn7yBBi8mAHKmAHKmAHKmAHKoE5Br+9fXpmhv2OQiBlCIhdXTJsAZcwAwzCM/8svjrgjSNzPb4YAAAAASUVORK5CYII="}, {"nome": "pombo", "desc": "Pombo voando para a esquerda (2 quadros de 48×48)", "fw": 48, "fh": 48, "n": 2, "png": "iVBORw0KGgoAAAANSUhEUgAAAGAAAAAwCAYAAADuFn/PAAACgklEQVR4Xu2aLU8EMRCG9wgKhUQSFHqDQPIT0Cj0CRQCAwISgkAhTqPQKH4BejUKgUKisEdK0k239GOmnWl73DwJhiPs2/ftTD/2uk4QBEEQBEEQBEEoyqzo0zwcn5wt9UfPTw9NaCrFRqkHCW4kgMpEA1DtwWwR1FzfP47thwNu/bl4+63PdKoebRo/DMM4Dqr/z62fCmcFhGY8RTWUmPWQBb8F/gRgG9z3/e+PSU4Ipc2n1k9NcA0wjbdDSIHbfBtq/RxMAjBntstw83fYKihhPqd+Ljb3dg+c/fJy62585s33RdbzOc0voZ+TYAuKAakCjPlUOyAoEP3cZAUQo2XzW2FyDoj1UMX74Uv3tdiZ6HfNXIz5V+enJPc/lPpLMakA00jzcKRR5iu2559BfRjzKaHSX5JgCzJD0OZrzBD0zFPG1zLfBVZ/DZylby9Orhl/tLjtPvrX6MChUC7Aq6Q/aREOmZ9KyUuzmP6UQ2eqfmcAodkYE58LxdaQQn9KCAqsftBtaKoYDPain9uSIDsiSlL1B7d/pQehoLyaXgX9SWsAJ/Z9E7aka4PVHz0A1ZhFGtdZRANtUa3q10QrIHa4qQW0MlrVDw5AYQ8iNDNLkhpCK/oV0RZk4howxw4JYxC0Ffm2iLX1owII7XOpBsJlvsZXNTX0oysgVg2K1IFgjLfbYgrU1YzVr0FXgA20D2PBtJYcXF9CwOAzHqo/O4BYaWOBCqdGB4GpYJf5WP1kAeQGgRXOhQoCEkLq1YMNeQCK5WJ/fNE/m785nwH5m1pA3mmYX1rwjRFC9CC2jmBekeaYr5AAPEBCyDVfwdKC/hPmLoljnZIKqIwEIAiCsL78AC3IeDR4a7ZJAAAAAElFTkSuQmCC"}, {"nome": "gato", "desc": "Inimigo: gato de rua cinza, piscando e balançando o rabo (2 quadros de 48×48)", "fw": 48, "fh": 48, "n": 2, "png": "iVBORw0KGgoAAAANSUhEUgAAAGAAAAAwCAYAAADuFn/PAAACq0lEQVR4Xu2bPU4DMRCFA6KiQJwhoqDOATgAVUoUUVBQRRGHQVEqihQooswxUqWm4ADUFLQgCznxOjv2sz0T28KfhAQinnk7f3i9y2DQaDQa2TgxPY8nTz/65/XqufO73CDakM/kgtJ2mktQ4w8yAWbGchOjJWaNFC4tzg4o4SJSNKSs5cKnwTuCfAYk4fDNYSMWxLc3AQrEEDecPjltoaA+yQS8XJzvvo6dBC3e1hBCLfqhDtCgWU1B0oek7dgYnSHBUtX0+PXd6QTu+wQ7OMonFyXrhxKgMC9CeiRxBl9Tqv6gEdTgJygBEpVpI+lD0rbZaSGQI2hxdd1rZxRiPYIFtWa7DbJWi/6gDmjw0xKQGWgXtDXafzSSHUISviRs0pNyPyqRWLUOyMy/S4DZDdzE2IZG0OX0c6d1eT/fff8wm7Fcw3K+t3nzOtzb3LCYP0AHChkRCDGB10AdMNzcIjpY4fTJFegQUJ9QAhScAfEh4QsNCAchvqARpFGBGQJTZ/rx3nsd1M1RZ5QJjR0FGphQ/ajdPuAOaMjQEpCZoBHkwtzJDIjdkfkZrh0UF7n0dzrAfMiSsrXixtTiehBUi37z4ZNzBJWQhBQNKWu5oDToJPS+fuh6dpryFx+BEuyqfJvS9cMd0JCndwSFVFuJ1KSffAPabmPX6JncjaPysHpbk+tSR1HJ+rU2VSi9HXAM8QpX4qiEu+a7pmT9Gt2l3hsxico3kUqCpjT9qjjMEXmQALN6pHc8CKGdUIt+jbcDGvyQ29DSqsc3RuxZX5N+rbV1QEZUEpIS4NpGonDYiIXDd6qNpAQ00oGOo13v1agK4LwRc/mKpWT9VXdATUcOFMEJUNVkHxPEzEF7TZ9dCUrTT/6nfOn0VT9yTFES5FlQQx74LKhEap/9pv5fsLZ1VwXe89kAAAAASUVORK5CYII="}, {"nome": "nave", "desc": "Nave apontando para cima, com fogo (2 quadros de 48×48)", "fw": 48, "fh": 48, "n": 2, "png": "iVBORw0KGgoAAAANSUhEUgAAAGAAAAAwCAYAAADuFn/PAAAC4UlEQVR4Xu2brU4dQRTH7zYVBFNPJYgGjUIh+gDopk+AQJFKBLK5CtEnaKr7ABVXodAEQV0hSDAEt81uGDJ398ycOR/zFeaX3IQsO2f+e/7nzE7mQreIQN/3PRS267ouwnTqpNT/Tlu9S/yA73elkFq/ugENGqoGTKvn7+3j+LEpuQty6Fddk80DTJNu2P74Yfyx1HdBDv1qBgziXYmfMhhRmgm59KstQVDyT5+fxs+UUKNSkku/igE3/x5m20478ZAJ0Jhc5NSvYsAUKOHQtVJJqV9sgKSSJWO1kGiQjDWIDYA429icXYaulUpK/SIDfBVgP4Qv+RpVxKUE/e+54kPwJb4GUuhnd4Bm5WrGCkVzTkkstgENHVgGSBx3ESNmyrm4+lkGNPQgG8B1OoSYsQ0x5+DEJhlwc7AHftPl4uTb6fihQJ2DAjV2Cv1Bp6Frwn/+QZ/ZlfTl9zN07OLr59d7dlaXQfowStaPdgCnanwdQYE6NwQ1hq9jY3Szt8JA8Y4OoIpzdoPVAQZuJ9Sg39kB1MqJCUcLZ0wsfFpAA0oS/7p7IWwAKPemwqVptgSh4gNewiKAJcgGW45q07/WAaj4AvBprFH/eBpag3Abo9d0Q836O4r4k639MQ9B+3kGZie1vLtgjMYpUX+wAUa8jZYR0BZW24RS9QcZAInXMAJK/FpcpU4oWT9qgFlnD78co+dAoR2BJX7g96/zcYdGWSIhStfvNMC13cOMwEzAkm8SP4VqRC36Zwa4hNtwTeAmH9oBuahNP/u00WeCq4o5Y2LB0cIZg4GehjbiwjbAVeUcNGOFojmnJBZ7CRrorw7g/wXbXYFxqffHhqqHen8I7A5o6NAMyIzsTxNX9zT51PvfAKIO6I6uRe+QAY0YNSMyoCFHtgS9VHD/4xN6TgSRvfqpSyL1/gBUOoCTSM6YFPh0xdCsYkCDj/glWjPTpTO0wrnjIFoHZKYZ8EJo9Wtvnf8DTx8EvAk5tgUAAAAASUVORK5CYII="}, {"nome": "explosao", "desc": "Explosão (5 quadros de 48×48)", "fw": 48, "fh": 48, "n": 5, "png": "iVBORw0KGgoAAAANSUhEUgAAAPAAAAAwCAYAAAAvvfcmAAAFcUlEQVR4Xu2cO3IbRxCGCZdCHcCBMzOwHPsAdOIjOHbMWLEDxYoVO9YRlIgHUGwpkDMFOoBzqppig4PB7k4//p7ZXfRXxYDEvIDCh79nd4jDVbJrPt/8ds9P8Pruw2FrT/bN9S/H9d9+/rS59UfzQ/QEyThKeYn697VTykvUvydXKfBe2ZqsNSmrjCxJdoZE3DWX0hJxt1RKv3r9z3EL8PfLv+C+ZQm9E0hcibxrLaVJXIm8WUqfAv9ESPoilXaO0WkslXaOtaZxmbwl6BROgVdK6+qxV9yalsit9SztYack84pb0xK519XsOXGjJH620vdvMgNaXIbHbYnsBS0uw+O2RI5CIi5DbVFJnAInJ5DI0RJHQiL3lFgjbgn384qcJXTF/ZungwNTHG7HHCaISt450BJHJe8cERJbZZUwJbLkCnZehX6ExG3JS0jbIektL4Gcs7e8BHrOSHkJGt8yRwr8KKVWOInsWwcp8QhQElvE6sXFl9BeESNLaotAP//5/9l757+3z13vJ2s5bRHoj5/O1/ruy/lz0uAtp0cITCW15GLXRV/E8srL6R0psZQpcRl+zCtyJFPiMvyYV+Q9crElNEJeBjkWo0nfJXlLpO1qNGthNOm7JG+JtF2NZi1rQZK+RKjA9//e3NPPWl4UkXA3P16d/QiIkFiCVkpt+2i0Umrbj4TKYO9tohYhe+A5aQ+/3oXMp2FWNBK3xd3XVgvInliaeB4ZLeW0dC8sTTyPjJZy2rIXtux/56RFjsXAE3gpcUensUteQiB5ryT2yEt4+3vxyEt4+0exlLgRaQxNxKOgL94/vT4ffz97rUYksVveksAklqQvUj5tErdSWJK+SPm0SaxJYW1iSgVFjgtLYE26atomyRaQykto2raACHwiZJm+RP37Iz0lhqZvYCndO30tpfTSGnunr6WUlqyR0KSkRUhNn6W1uAU+KZtnZH34+8RjPSVOkgg0ItZ4+jJugRMMkvRdM9Jk2wKa9B2NS2BEgiLGSJIRIBLUOwbuKCVfbZ4qoyeuRCffyeRdD1tJ3nKdrgSevB1Uy9qQd8QtpSOC20GTWPsB0N72aYEer4X2tk8L9HgaEMJ7x3AJnCTJWCAHOaz72F7p2zwdJThhZUltzX8paUtpxGEOa/pOHebQXsRCHOawpm/rMIc2Fa37WM08c3NAEtgioqWPlaZI0pJY2u5Kfya6dcKpxiofY+0/t86WFDVW+Rhrf8k6tUJqRGQ0fZbWAxH44Q2r+EcFTdtukJxzgi49BqSXxFZ5W0jkKLFKaO2nIVJijbwtICV0SaucHilvs5QG0Uz8BpHltEde6QdMZDntkVf7AUNoZWuJjx4PlsDMkqAj5X2oEjp8o2SPOWqkUkrb9UYqpbTdSJYE1corAZ7AU2k8WtyaqCRGyqtNYSbiO7EIafoy2hRmIr4Ti7CkL2MVj9PY238J3EGOCdYm7rFKuP10QEuMlNfDWlNWyhZSVopVXA3wEnorIIVDjsVoEy8Sy1o8iYfGu5bWvjYC6ZwXKzCBEA8xRpJYCd0DbwVrOd1DXuteGIUlfUuse2EU3vSt6VEWS9OXuOgEZiwiWvpY8ArkATE3WiANI+e2opH3oYq0TrRXWmncS9ya3kmMkHdkEkfLi05irbjH8NmriHukl8RoeZle5TRa3ilZvbeImCVxy3nn2oXeRkqwkFjREkfJS5BY0RKj5a2pRbKKvCSuhhR4Y7BgaJEjxS1hwdAiR4vbQioyStwsoVdOKeiSXF6RpeJK1zNVLi/J5RVZKm45j7TPFsgE3jjWRJaKG401kfckoYcUeCdIRV6LuDVSkVPcU/IqdJIEIrmS7CEPciTJhkmBk2TDfAPOqh4PV9pu1wAAAABJRU5ErkJggg=="}, {"nome": "tiro", "desc": "Tiro de laser (24×24)", "fw": 24, "fh": 24, "n": 1, "png": "iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAAn0lEQVR4Xu2UsQ2AMAwECVtAC1PBfDAVtDAGKEiRrGD7jaGgyEk0IfH/O4pDZWBYtoPbNvdtQMdrtEEqHtH+JaDAW1SB3OHUNddHQSnMCWjhXERDFKDOuIJ0TUthTuClCEBKiyBii+ggG9f9VoiuaUPPfAe0ICcoAcet9kojmvuIOYEXKKA5RO7/kcDSZ9e4/gp4BwlLvznMAl4eCXhSnKAVLtZ+4H9PAAAAAElFTkSuQmCC"}, {"nome": "caixa", "desc": "Caixa de madeira (48×48)", "fw": 48, "fh": 48, "n": 1, "png": "iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAB1klEQVR4Xu2azU1DMRCECaIECkCII+KUI0VQQwqjhhSSEiiBHkCLtNLGz9712OPYT+I7RcqLveMZ//E4nN6ff+52zP2Oa/9j9wIecg6cPo5LGvN5vmzq2jiwavFCrrYrASsXr6Q1ZiNkEduOL49TInX5+g4H1Z3EWrw0dGukTxm4XO4tRQEzR94SiShGSH5oR14/j44T2qc7B7TYGRESagbLnQM5RoppaTtchexIaAfsOKWF14y8AjmANNwK2gckIKXFcnYbVRFKlzWhN049sanaByJQqz162uqKkAWJE/JsBByhnjixYkOJUE4IQk9sLF0OlEj3CWZkUmgC7LEjPYLkvmNBm8Te+j7SAbqA9BSr6PmeDV3AraELKI10yZle6AIUu0yylswctFXIu0mhtywEmgBvYxt5s6NEqGWZbPkNPULo2SZ1gnGzozggIBMVeTaiWQArAkJPW/AkRmNTghWnZgfQ2ERCWoEE9FhdC9pHVYRYsYlcaPlDAeQAKzaREATXAdRONjX7RFGAPVWOOsvnKN3s3l6fss8XIySvcmY7oHuE9+rLnQMqgrlz1qL3B694IVyFogZGUoqN5cqB6H3UCqQ1biK0sohcbYf/f/aYDLwTr8YvLoTjAVAkHiwAAAAASUVORK5CYII="}, {"nome": "coracao", "desc": "Coração para vidas (48×48)", "fw": 48, "fh": 48, "n": 1, "png": "iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAABaUlEQVR4Xu2YvQ0CMQxGD0TJCHRQsAAD0DAMAzEMDQOwAAV0jEAPShEpl4tjO3F+DvmV6OR8L19OQIZBURSlJQvO4pfd/us/f34+WDN8cmeSFg8tkisiNXOJNUBZyEB9jvMsZWa0AX/AabOe+F7fn9Fn2JGSngkKuAuFgvu4IpBEiZlBAe5CFqgNyq5DYBszEYiF397uo3Vex0O0iRCUNjntoi+xxQ8PEQuYEh5j1AC0+1D4UAMutn6J4NBRWmGGIbDgFongGOQjZKGGrwVboDdIR6i3XXeZfQMq0JpRA+5vGP9nQUug7wDD/x2h3lqI7T7YQC8SWPjoEWotQQmPvgOtJKjhUQFDbQlOeJJATQlueLJADYmU8CyBkhKp4dkCJSRywicJSErkhk8WkJCQCJ8lkCMhFT5bIEVCMryIAEdCOryBdL1OBbpC5F4AcxAVMGBX4tjtNRfxPzSxgNLhi2PawBpRFEWZNz9THwKDdPOWvgAAAABJRU5ErkJggg=="}, {"nome": "maca", "desc": "Maçã (48×48)", "fw": 48, "fh": 48, "n": 1, "png": "iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAABpElEQVR4Xu2YMU4DMRBFA4qoOABCqSAFFQUKXZqkyDkQZY5BlRNQchAKaOiIqFMEqijiAFQ0QVs4zHrt8Yw93jVonpRqZc//82c33u31FCWJg6TVHm7HZztz6eHlI0sNw2EOA22iBmK4vBvvql/MWhvxBOD8u4DCJUyIG8BwCU410UcrMjHdX85O9ytvFqPaqLw9bZm74rSaQMXV9NecBGIGQrMPkTTB+pO5H16gT47lyXejqaPPI1Kj5+sVS4uBtCgk3AYaoRowcI0ER4grPhVuPTQBe7PZ4BjV97j58l7nrqUm4TUAxYeK20AjKWspJpwjlCI+FWiYMk6NBDDx58+vNX3vk+tUvV5gilgSwZvYYIsvhZoBX/e7EE8dpaizUM7R4UIeIUNJ4ivYBkqDNEKldR3y5xNQA12jCXTN/0oAHpqws30biB/mSqUxQiWkQO0+6SjR9ihx6zlvYvsFgrtpLHad6FdKF7lNxO7vfYy63McWCeHal9L9CtJpFGKKcb825Eo1+GWO8mVAGmr3SU8hzmYScOsFE4DkTIMrXFEUpQx+ANifndR2az8DAAAAAElFTkSuQmCC"}, {"nome": "grama", "desc": "Bloco de chão com grama (48×48)", "fw": 48, "fh": 48, "n": 1, "png": "iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAABq0lEQVR4XtVYsU7DMBCtUaZMHZgYKoQ6RhkQYupU8Q2dKz6Fj+BzOjEihqpjhZg6MXRiYAlKBM65+NDZd6F9b4oq++6e3+v5Erd8WjSjb7ysdj+Po+v5hX/mcArrzyTFWYCSzQG3nyWAAkctFLNSC4mdpErmxDo8fRojqkBOEgly4/61D99C9cOsSTmZ1M4jsVZK/kN0CrRFabvEsRBY6FhENHndZFE142r86wD3m330UOlazZoWFnk7BbhChoZFXm8hi2A50OYt7nYfPu9NWfY10GeCuuxnpHX5Ga/5lfxO4jxv3/tc0/N+L7O+ri79mvXmLVqbVyAICISOAGrxLQqueE7uQEoGnPSSg6J5JYAfJeAJFEGHIf96CU7BZvAKwBNwj8tb/1I/BDibWQFeAXgC7n525S3EXTTsTGIEic24GuAVgCeg6kIa6a0ArwA8gWAWkliCQjIec+N3ai4KuhdeAXgCoi4kucg0luBGesnbH7wC8AREFrKClc0o4BWAJ1AM0WE034W4C4u7NOEVgCfwr10o9VOkBPAKwBNQjdNWHUwy83CAVwCewBckDc69OLLF8wAAAABJRU5ErkJggg=="}, {"nome": "nuvem", "desc": "Nuvem (96×48)", "fw": 96, "fh": 48, "n": 1, "png": "iVBORw0KGgoAAAANSUhEUgAAAGAAAAAwCAYAAADuFn/PAAACK0lEQVR4Xu2aTVYDIRCEoxeIe93p/U+kO93rCfSx4D2CQFf/AZPpbz2QoopuSDKXSxAEQRAEwRl52GnR75/fv6iet5enrbRL2WIRHONrjh7EozQ5KzTmJ7TjV7O0AmrzXp+vsB8fXz83zx61EpYFUJrPMb6mDOKIISxpQVbmJ8rwjtiOpleApfklSCVQAa2ooKkBeJmf6YVAGb/yZjWtBXmbX7cjDUkrNzQpUypghvm9dlRCHfb1zSrj2ZrcA5htfqsdUcaPblYlHkG4tqBV5mvpBebRltwq4KjmI63MshJcK8DyYFwBt3VJcKmAtPtniJ9F63C2qgKTCkiGl9yT+d5VrA7g3nZ7j3pTWR3IqgDOYn7GIwTxGZBazqwevBuWZwI7gDMb73FFZQUQ5v9H+/MFHECYP0YaRARgDDcIKIDY/XzQg5q8hlrdd89GurIi19ZhAGG+HupXgW4AYb4doxcHyBYU+AIF0DvZAz1QAIEfcAC7V0HSt7vGFsPvAa2DmDrVZ9MzfSedo/dY4QrI7LLTKB27VAOlg/wmTF1HtTuNEqhFoy9rk8wxWlf5dyYZQIIKIcEVORJojZU2ZB5qXfV/yVAAaAhIEJRATygDUW2tedCx4gA4IcykXBBSqStpvUnBOoRbEwQYPe/gFlSyw04bbYYd9GWoTSsKwLIdUQI1aIPI2iTzoOtitSBrUJFSNPOXY7nzcJ4XB8D5kBba8SiSz2mNQedBn8v8AVhmO8PYDrixAAAAAElFTkSuQmCC"}, {"nome": "tiles", "desc": "Blocos para mapas do Tiled: 8 colunas × 3 linhas de 48×48 (a última traz quadros de água e tocha)", "fw": 48, "fh": 48, "n": 24, "png": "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"}];
+const PALETA0 = ["#000000", "#1E1424", "#FFFFFF", "#5A606E", "#828896", "#929A80", "#828CA0", "#A8B096", "#B05238", "#DC4034", "#623C22", "#A06028", "#966036", "#D68C3E", "#C48C56", "#FF9628", "#FFD640", "#BEAE8C", "#ECD28C", "#D6C8A8", "#F6CE96", "#E2CEB4", "#FAF4E2", "#2E823C", "#60C456", "#BEE6F8", "#505A6E", "#2C68C8", "#3478DC", "#468CE6", "#A0D2FA", "#DCE4F0", "#A05ADC"];
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let avT; function avisar(t){ const a=$('#aviso'); a.textContent=t; a.classList.add('on'); clearTimeout(avT); avT=setTimeout(()=>a.classList.remove('on'),2200); }
+
+/* ---------------- modelo ---------------- */
+let P;               // projeto
+let aI = 0, qI = 0;  // animação e quadro atuais
+let ferramenta = 'lapis', cor = '#D68C3E', zoom = 10, pincel = 1, preencher = false;
+let cebola = true, grade = true, guias = true, tocando = true;
+const novoQuadro = (w,h) => new ImageData(w,h);
+const copiaQ = q => new ImageData(new Uint8ClampedArray(q.data), q.width, q.height);
+const anim = () => P.anims[aI];
+const blocos = () => P && P.tipo === 'blocos';
+function metaDe(a){ if (!a.meta) a.meta = []; while (a.meta.length < a.quadros.length) a.meta.push({nome: '', solido: false}); a.meta.length = a.quadros.length; return a.meta; }
+function emendar(a, i, apagar, ...novos){ metaDe(a); a.quadros.splice(i, apagar, ...novos.map(n => n.q)); a.meta.splice(i, apagar, ...novos.map(n => n.m || {nome: '', solido: false})); }
+const quadro = () => anim().quadros[qI];
+
+const MODELOS = {
+  personagem: [['parado',2,4],['andar',4,8],['correr',6,12],['pular',3,8],['atacar',4,10],['dano',1,6]],
+  objeto: [['padrao',4,8]],
+  vazio: [['animacao',1,8]],
+  blocos: [['blocos',8,8]],
+};
+function projetoNovo(nome, w, h, modelo){
+  const tipo = modelo === 'blocos' ? 'blocos' : 'personagem';
+  return {nome, tipo, colunas: 8, w, h, chao: h - 1, paleta: [...PALETA0],
+    anims: MODELOS[modelo].map(([n, k, fps]) => ({nome: n, fps, loop: n !== 'dano' && n !== 'pular', quadros: Array.from({length: k}, () => novoQuadro(w, h)), meta: Array.from({length: k}, () => ({nome: '', solido: false}))}))};
+}
+
+/* imagens da biblioteca */
+const BIBIMG = {};
+function carregarBib(){ return Promise.all(BIB.map(b => new Promise(ok => { const im = new Image(); im.onload = () => { BIBIMG[b.nome] = im; ok(); }; im.onerror = ok; im.src = 'data:image/png;base64,' + b.png; }))); }
+function quadrosDaBib(nome, w, h){
+  const b = BIB.find(x => x.nome === nome), im = BIBIMG[nome]; if (!b || !im) return [];
+  const cols = Math.floor(im.width / b.fw), out = [];
+  for (let i = 0; i < b.n; i++){
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
+    const sx = (i % cols) * b.fw, sy = Math.floor(i / cols) * b.fh;
+    // centraliza na horizontal e apoia no chão (embaixo)
+    const dx = Math.round((w - b.fw) / 2), dy = h - b.fh;
+    x.drawImage(im, sx, sy, b.fw, b.fh, dx, dy, b.fw, b.fh);
+    out.push(x.getImageData(0, 0, w, h));
+  }
+  return out;
+}
+
+/* ---------------- desfazer ---------------- */
+let pilha = [], refazer = [];
+function guardar(){ pilha.push({aI, qI, quadros: anim().quadros.map(copiaQ), meta: metaDe(anim()).map(m => ({...m}))}); if (pilha.length > 120) pilha.shift(); refazer = []; }
+function restaurar(de, para){
+  const s = de.pop(); if (!s) return;
+  para.push({aI: s.aI, qI, quadros: P.anims[s.aI].quadros.map(copiaQ), meta: metaDe(P.anims[s.aI]).map(m => ({...m}))});
+  aI = s.aI; P.anims[aI].quadros = s.quadros; if (s.meta) P.anims[aI].meta = s.meta; qI = Math.min(s.qI, s.quadros.length - 1);
+  tudo();
+}
+
+/* ---------------- tela ---------------- */
+const cv = $('#cv'), cx = cv.getContext('2d');
+const tmp = document.createElement('canvas'), tx = tmp.getContext('2d');
+function zoomQueCabe(){ const pal = document.querySelector('.palco'); const r = pal.getBoundingClientRect(); const lado = Math.min(r.width - 32, (innerWidth < 900 ? innerWidth - 32 : r.height - 32)); return Math.max(2, Math.min(24, Math.floor(lado / Math.max(P.w, P.h)))); }
+function ajustarTela(){ cv.width = P.w * zoom; cv.height = P.h * zoom; $('#zTxt').textContent = zoom + '×'; $('#info').textContent = P.w + '×' + P.h; desenhar(); }
+function pintarQuadro(ctx, q, alfa, tinta){
+  tmp.width = q.width; tmp.height = q.height; tx.putImageData(q, 0, 0);
+  if (tinta){ tx.globalCompositeOperation = 'source-atop'; tx.fillStyle = tinta; tx.fillRect(0, 0, q.width, q.height); tx.globalCompositeOperation = 'source-over'; }
+  ctx.globalAlpha = alfa; ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(tmp, 0, 0, ctx.canvas.width, ctx.canvas.height); ctx.globalAlpha = 1;
+}
+let previaForma = null; // quadro temporário durante linha/retângulo/elipse
+function desenhar(){
+  cx.clearRect(0, 0, cv.width, cv.height);
+  const qs = anim().quadros;
+  if (cebola && !blocos()){
+    if (qI > 0) pintarQuadro(cx, qs[qI - 1], 0.28, '#E0465A');
+    else if (qs.length > 1 && anim().loop) pintarQuadro(cx, qs[qs.length - 1], 0.18, '#E0465A');
+    if (qI < qs.length - 1) pintarQuadro(cx, qs[qI + 1], 0.16, '#3C7BE0');
+  }
+  const atual = previaForma || quadro();
+  pintarQuadro(cx, blocos() && emendas ? deslocar(atual, P.w >> 1, P.h >> 1, true) : atual, 1);
+  if (blocos() && emendas){ cx.setLineDash([4, 4]); cx.lineWidth = 2; cx.strokeStyle = 'rgba(196,43,59,.8)'; cx.beginPath(); cx.moveTo(cv.width / 2, 0); cx.lineTo(cv.width / 2, cv.height); cx.moveTo(0, cv.height / 2); cx.lineTo(cv.width, cv.height / 2); cx.stroke(); cx.setLineDash([]); }
+  if (grade && zoom >= 6){
+    cx.strokeStyle = 'rgba(80,100,130,.18)'; cx.lineWidth = 1; cx.beginPath();
+    for (let x = 1; x < P.w; x++){ cx.moveTo(x * zoom + .5, 0); cx.lineTo(x * zoom + .5, cv.height); }
+    for (let y = 1; y < P.h; y++){ cx.moveTo(0, y * zoom + .5); cx.lineTo(cv.width, y * zoom + .5); }
+    cx.stroke();
+    cx.strokeStyle = 'rgba(80,100,130,.35)'; cx.beginPath();
+    for (let x = 8; x < P.w; x += 8){ cx.moveTo(x * zoom + .5, 0); cx.lineTo(x * zoom + .5, cv.height); }
+    for (let y = 8; y < P.h; y += 8){ cx.moveTo(0, y * zoom + .5); cx.lineTo(cv.width, y * zoom + .5); }
+    cx.stroke();
+  }
+  if (guias && !blocos()){
+    cx.setLineDash([6, 5]); cx.lineWidth = 2;
+    cx.strokeStyle = 'rgba(10,132,103,.85)'; cx.beginPath(); cx.moveTo(0, P.chao * zoom + zoom); cx.lineTo(cv.width, P.chao * zoom + zoom); cx.stroke();
+    cx.strokeStyle = 'rgba(11,100,216,.6)'; cx.beginPath(); cx.moveTo(P.w / 2 * zoom, 0); cx.lineTo(P.w / 2 * zoom, cv.height); cx.stroke();
+    cx.setLineDash([]);
+  }
+}
+
+/* ---------------- pixels ---------------- */
+const hexRgb = h => [parseInt(h.slice(1,3),16), parseInt(h.slice(3,5),16), parseInt(h.slice(5,7),16)];
+const rgbHex = (r,g,b) => '#' + [r,g,b].map(v => v.toString(16).padStart(2,'0')).join('').toUpperCase();
+function pegar(q, x, y){ const i = (y * q.width + x) * 4, d = q.data; return [d[i], d[i+1], d[i+2], d[i+3]]; }
+function por(q, x, y, c){
+  if (x < 0 || y < 0 || x >= q.width || y >= q.height) return;
+  const i = (y * q.width + x) * 4, d = q.data; d[i] = c[0]; d[i+1] = c[1]; d[i+2] = c[2]; d[i+3] = c[3];
+}
+let continuo = true, emendas = false;
+const modw = (v, n) => ((v % n) + n) % n;
+function porW(q, x, y, c){ if (blocos() && continuo){ x = modw(x, q.width); y = modw(y, q.height); } por(q, x, y, c); }
+function pincelar(q, x, y, c){
+  const o = Math.floor((pincel - 1) / 2);
+  for (let j = 0; j < pincel; j++) for (let i = 0; i < pincel; i++) porW(q, x - o + i, y - o + j, c);
+}
+function linhaPx(q, x0, y0, x1, y1, c){
+  const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1; let e = dx + dy;
+  for (;;){ pincelar(q, x0, y0, c); if (x0 === x1 && y0 === y1) break; const e2 = 2 * e; if (e2 >= dy){ e += dy; x0 += sx; } if (e2 <= dx){ e += dx; y0 += sy; } }
+}
+function retPx(q, x0, y0, x1, y1, c){
+  const [a, b] = [Math.min(x0, x1), Math.max(x0, x1)], [m, n] = [Math.min(y0, y1), Math.max(y0, y1)];
+  for (let y = m; y <= n; y++) for (let x = a; x <= b; x++) if (preencher || y === m || y === n || x === a || x === b) porW(q, x, y, c);
+}
+function elipsePx(q, x0, y0, x1, y1, c){
+  const cxE = (x0 + x1) / 2, cyE = (y0 + y1) / 2, rx = Math.abs(x1 - x0) / 2 + .5, ry = Math.abs(y1 - y0) / 2 + .5;
+  for (let y = Math.min(y0, y1); y <= Math.max(y0, y1); y++) for (let x = Math.min(x0, x1); x <= Math.max(x0, x1); x++){
+    const v = ((x - cxE) / rx) ** 2 + ((y - cyE) / ry) ** 2;
+    if (v <= 1){
+      if (preencher){ porW(q, x, y, c); continue; }
+      const viz = [[1,0],[-1,0],[0,1],[0,-1]].some(([dx, dy]) => (((x + dx - cxE) / rx) ** 2 + ((y + dy - cyE) / ry) ** 2) > 1);
+      if (viz) porW(q, x, y, c);
+    }
+  }
+}
+function balde(q, x, y, c){
+  const alvo = pegar(q, x, y); if (alvo.every((v, i) => v === c[i])) return;
+  const pilhaP = [[x, y]], w = q.width, h = q.height, d = q.data, igual = (i) => d[i] === alvo[0] && d[i+1] === alvo[1] && d[i+2] === alvo[2] && d[i+3] === alvo[3];
+  while (pilhaP.length){
+    const [px, py] = pilhaP.pop(); if (px < 0 || py < 0 || px >= w || py >= h) continue;
+    const i = (py * w + px) * 4; if (!igual(i)) continue;
+    d[i] = c[0]; d[i+1] = c[1]; d[i+2] = c[2]; d[i+3] = c[3];
+    pilhaP.push([px+1, py], [px-1, py], [px, py+1], [px, py-1]);
+  }
+}
+function tom(q, x, y, f){
+  const p = pegar(q, x, y); if (!p[3]) return;
+  // escurecer puxa para o roxo, clarear para o amarelo (como em pixel art)
+  const alvo = f < 0 ? [40, 20, 60] : [255, 240, 200], k = Math.abs(f);
+  por(q, x, y, [0, 1, 2].map(i => Math.round(p[i] + (alvo[i] - p[i]) * k)).concat(255));
+}
+
+/* ---------------- interação ---------------- */
+const FERR = [
+  ['lapis','Lápis (B)','<path d="M4 20l4-1 10-10-3-3L5 16l-1 4z"/><path d="M13 6l3 3"/>'],
+  ['borracha','Borracha (E)','<path d="M8 19h11M5 15l8-8 5 5-6 6H8z"/>'],
+  ['balde','Balde (G)','<path d="M5 11l6-6 7 7-6 6z"/><path d="M19 15c0 2-1 3-1.5 3S16 17 16 15l1.5-2z"/>'],
+  ['conta','Conta-gotas (I)','<path d="M15 4l5 5-2 2-5-5zM13 6l-8 8v4h4l8-8"/>'],
+  ['linha','Linha (L)','<path d="M5 19L19 5"/>'],
+  ['ret','Retângulo (R)','<rect x="5" y="6" width="14" height="12" rx="1"/>'],
+  ['elipse','Elipse (O)','<ellipse cx="12" cy="12" rx="8" ry="6"/>'],
+  ['mover','Mover desenho (M)','<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>'],
+  ['clarear','Clarear','<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/>'],
+  ['escurecer','Escurecer','<path d="M20 14A8 8 0 0110 4a8 8 0 1010 10z"/>'],
+];
+function montarFerramentas(){
+  $('#ferr').innerHTML = FERR.map(([id, t, svg]) => '<button type="button" data-f="' + id + '" title="' + t + '" aria-label="' + t + '" aria-pressed="' + (id === ferramenta) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + svg + '</svg></button>').join('') +
+    '<hr><button type="button" id="bPincel" title="Tamanho do pincel" aria-label="Tamanho do pincel"><span class="tam">' + pincel + 'px</span></button>' +
+    '<button type="button" id="bPreencher" title="Formas preenchidas" aria-label="Formas preenchidas" aria-pressed="' + preencher + '"><svg viewBox="0 0 24 24"><rect x="5" y="6" width="14" height="12" rx="1" fill="currentColor"/></svg></button>';
+}
+$('#ferr').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.f){ ferramenta = b.dataset.f; }
+  else if (b.id === 'bPincel'){ pincel = pincel === 1 ? 2 : pincel === 2 ? 3 : 1; }
+  else if (b.id === 'bPreencher'){ preencher = !preencher; }
+  montarFerramentas();
+});
+let traco = null;
+function pos(e){ const r = cv.getBoundingClientRect(); let x = Math.floor((e.clientX - r.left) / r.width * P.w), y = Math.floor((e.clientY - r.top) / r.height * P.h);
+  if (blocos() && emendas){ x = modw(x - (P.w >> 1), P.w); y = modw(y - (P.h >> 1), P.h); } return [x, y]; }
+const corAtual = () => hexRgb(cor).concat(255);
+cv.addEventListener('pointerdown', e => {
+  e.preventDefault(); cv.setPointerCapture(e.pointerId);
+  const [x, y] = pos(e), q = quadro();
+  if (e.altKey || ferramenta === 'conta'){ const p = pegar(q, x, y); if (p[3]) definirCor(rgbHex(p[0], p[1], p[2])); return; }
+  guardar();
+  const apagar = ferramenta === 'borracha' || e.button === 2;
+  traco = {x0: x, y0: y, ult: [x, y], base: copiaQ(q), apagar};
+  if (ferramenta === 'lapis' || ferramenta === 'borracha') pincelar(q, x, y, apagar ? [0,0,0,0] : corAtual());
+  else if (ferramenta === 'balde') { balde(q, x, y, corAtual()); traco = null; }
+  else if (ferramenta === 'clarear' || ferramenta === 'escurecer') tom(q, x, y, ferramenta === 'clarear' ? .18 : -.18);
+  desenhar(); miniaturas();
+});
+cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('pointermove', e => {
+  const [x, y] = pos(e); $('#coord').textContent = (x >= 0 && y >= 0 && x < P.w && y < P.h) ? 'x ' + x + '  y ' + y : '';
+  if (!traco) return;
+  const q = quadro(), c = traco.apagar ? [0,0,0,0] : corAtual();
+  if (ferramenta === 'lapis' || ferramenta === 'borracha'){ linhaPx(q, traco.ult[0], traco.ult[1], x, y, c); traco.ult = [x, y]; }
+  else if (ferramenta === 'clarear' || ferramenta === 'escurecer'){ if (x !== traco.ult[0] || y !== traco.ult[1]){ tom(q, x, y, ferramenta === 'clarear' ? .18 : -.18); traco.ult = [x, y]; } }
+  else if (['linha','ret','elipse'].includes(ferramenta)){
+    previaForma = copiaQ(traco.base);
+    const f = ferramenta === 'linha' ? linhaPx : ferramenta === 'ret' ? retPx : elipsePx;
+    f(previaForma, traco.x0, traco.y0, x, y, c);
+  } else if (ferramenta === 'mover'){
+    previaForma = deslocar(traco.base, x - traco.x0, y - traco.y0);
+  }
+  desenhar();
+});
+function soltar(){
+  if (!traco) return;
+  if (previaForma){ anim().quadros[qI] = previaForma; previaForma = null; }
+  traco = null; desenhar(); miniaturas(); autosalvar();
+}
+cv.addEventListener('pointerup', soltar); cv.addEventListener('pointercancel', soltar);
+function deslocar(q, dx, dy, volta){
+  if (volta === undefined) volta = blocos() && continuo;
+  const n = novoQuadro(q.width, q.height);
+  for (let y = 0; y < q.height; y++) for (let x = 0; x < q.width; x++){
+    let sx = x - dx, sy = y - dy;
+    if (volta){ sx = modw(sx, q.width); sy = modw(sy, q.height); }
+    else if (sx < 0 || sy < 0 || sx >= q.width || sy >= q.height) continue;
+    por(n, x, y, pegar(q, sx, sy));
+  }
+  return n;
+}
+function espelhar(q){ const n = novoQuadro(q.width, q.height); for (let y = 0; y < q.height; y++) for (let x = 0; x < q.width; x++) por(n, q.width - 1 - x, y, pegar(q, x, y)); return n; }
+
+/* ---------------- cor e paleta ---------------- */
+function definirCor(h){ cor = h.toUpperCase(); $('#cor').value = cor; $('#corTxt').textContent = cor; desenharPaleta(); }
+function desenharPaleta(){
+  $('#paleta').innerHTML = P.paleta.map(h => '<button type="button" style="background:' + h + '" data-c="' + h + '" title="' + h + '" aria-label="Cor ' + h + '" class="' + (h === cor ? 'on' : '') + '"></button>').join('');
+}
+$('#paleta').addEventListener('click', e => { const b = e.target.closest('button'); if (b) definirCor(b.dataset.c); });
+$('#cor').addEventListener('input', e => definirCor(e.target.value));
+$('#bAddCor').addEventListener('click', () => { if (!P.paleta.includes(cor)){ P.paleta.push(cor); desenharPaleta(); autosalvar(); } });
+
+/* ---------------- animações e quadros ---------------- */
+const miniCanvas = (q, tam) => { const c = document.createElement('canvas'); c.width = q.width; c.height = q.height; c.getContext('2d').putImageData(q, 0, 0); return c; };
+function desenharAnims(){
+  $('#anims').innerHTML = P.anims.map((a, i) => '<li data-a="' + i + '" class="' + (i === aI ? 'on' : '') + '" tabindex="0"><canvas width="' + P.w + '" height="' + P.h + '"></canvas><b>' + esc(a.nome) + '</b><span>' + a.quadros.length + ' quadro' + (a.quadros.length > 1 ? 's' : '') + ' · ' + a.fps + '/s</span></li>').join('');
+  $('#anims').querySelectorAll('li').forEach((li, i) => li.querySelector('canvas').getContext('2d').putImageData(P.anims[i].quadros[0], 0, 0));
+}
+$('#anims').addEventListener('click', e => { const li = e.target.closest('li'); if (!li) return; aI = +li.dataset.a; qI = 0; tudo(); });
+$('#anims').addEventListener('keydown', e => { if (e.key === 'Enter'){ const li = e.target.closest('li'); if (li){ aI = +li.dataset.a; qI = 0; tudo(); } } });
+function desenharQuadros(){
+  const a = anim();
+  const meta = metaDe(a), B = blocos();
+  $('#tituloLinha').textContent = B ? 'Blocos (' + a.quadros.length + ')' : 'Quadros de "' + a.nome + '"';
+  $('#quadros').innerHTML = a.quadros.map((q, i) => '<div class="quadro' + (i === qI ? ' on' : '') + '" data-q="' + i + '" tabindex="0" role="button" aria-label="' + (B ? 'Bloco ' + i : 'Quadro ' + (i + 1)) + '"><i>' + (B ? i : i + 1) + '</i>' + (B && meta[i].solido ? '<b class="solido">sólido</b>' : '') + '<canvas width="' + P.w + '" height="' + P.h + '"></canvas>' + (B ? '<small>' + esc(meta[i].nome || '—') + '</small>' : '') + '</div>').join('') +
+    '<button class="quadro add" id="qNovo" type="button">' + (B ? '+ Bloco' : '+ Quadro') + '</button>';
+  if (B) atualizarPainelBloco();
+  miniaturas();
+}
+function miniaturas(){
+  const cs = $('#quadros').querySelectorAll('.quadro canvas');
+  cs.forEach((c, i) => { const q = anim().quadros[i]; if (q){ const x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); x.putImageData(q, 0, 0); } });
+  const li = $('#anims').querySelector('li.on canvas'); if (li) li.getContext('2d').putImageData(anim().quadros[0], 0, 0);
+}
+$('#quadros').addEventListener('click', e => {
+  if (e.target.closest('#qNovo')){ guardar(); emendar(anim(), qI + 1, 0, {q: novoQuadro(P.w, P.h)}); qI++; tudo(); return; }
+  const d = e.target.closest('.quadro'); if (d){ qI = +d.dataset.q; desenharQuadros(); desenhar(); }
+});
+$('#qDup').addEventListener('click', () => { guardar(); const m = metaDe(anim())[qI]; emendar(anim(), qI + 1, 0, {q: copiaQ(quadro()), m: {nome: m.nome ? m.nome + '_2' : '', solido: m.solido}}); qI++; tudo(); });
+$('#qDel').addEventListener('click', () => { if (anim().quadros.length < 2){ avisar('Precisa ficar pelo menos um ' + (blocos() ? 'bloco' : 'quadro')); return; } guardar(); emendar(anim(), qI, 1); qI = Math.max(0, qI - 1); tudo(); });
+function trocar(i, j){ const a = anim(), m = metaDe(a); [a.quadros[i], a.quadros[j]] = [a.quadros[j], a.quadros[i]]; [m[i], m[j]] = [m[j], m[i]]; }
+$('#qEsq').addEventListener('click', () => { if (qI === 0) return; guardar(); trocar(qI - 1, qI); qI--; tudo(); });
+$('#qDir').addEventListener('click', () => { if (qI >= anim().quadros.length - 1) return; guardar(); trocar(qI + 1, qI); qI++; tudo(); });
+function atualizarPainelBloco(){ const m = metaDe(anim())[qI]; $('#bNomeBloco').value = m.nome; $('#bSolido').checked = m.solido; $('#bColunas').value = String(P.colunas || 8);
+  const sel = $('#cmp'), atual = sel.value; sel.innerHTML = '<option value="-1">nenhum</option>' + anim().quadros.map((_, i) => '<option value="' + i + '">' + i + (metaDe(anim())[i].nome ? ' · ' + esc(metaDe(anim())[i].nome) : '') + '</option>').join(''); sel.value = atual && +atual < anim().quadros.length ? atual : '-1'; }
+$('#bNomeBloco').addEventListener('input', e => { metaDe(anim())[qI].nome = e.target.value; const s = $('#quadros').querySelectorAll('.quadro small')[qI]; if (s) s.textContent = e.target.value || '—'; autosalvar(); });
+$('#bNomeBloco').addEventListener('change', () => atualizarPainelBloco());
+$('#bSolido').addEventListener('change', e => { metaDe(anim())[qI].solido = e.target.checked; desenharQuadros(); autosalvar(); });
+$('#bColunas').addEventListener('change', e => { P.colunas = +e.target.value; autosalvar(); });
+$('#qEspelhar').addEventListener('click', () => { guardar(); anim().quadros[qI] = espelhar(quadro()); tudo(); });
+$('#qLimpar').addEventListener('click', () => { guardar(); anim().quadros[qI] = novoQuadro(P.w, P.h); tudo(); });
+document.querySelectorAll('[data-empurra]').forEach(b => b.addEventListener('click', () => { const [dx, dy] = b.dataset.empurra.split(',').map(Number); guardar(); anim().quadros[qI] = deslocar(quadro(), dx, dy); tudo(); }));
+
+/* ---------------- prévia ---------------- */
+const pv = $('#pv'), px = pv.getContext('2d');
+let pvT = 0, pvX = 0, pvUlt = performance.now(), pvQ = 0;
+function animarPrevia(agora){
+  const dt = Math.min(0.1, (agora - pvUlt) / 1000); pvUlt = agora;
+  const a = anim(), W = pv.clientWidth || 300, H = pv.clientHeight || 190, dpr = devicePixelRatio || 1;
+  if (pv.width !== Math.round(W * dpr)){ pv.width = Math.round(W * dpr); pv.height = Math.round(H * dpr); }
+  const esc = Math.max(1, Math.floor(Math.min(pv.width / P.w, pv.height * 0.62 / P.h)));
+  if (tocando){ pvT += dt; const passo = 1 / a.fps; while (pvT >= passo){ pvT -= passo; pvQ++; if (pvQ >= a.quadros.length) pvQ = a.loop ? 0 : a.quadros.length - 1; } pvX += (+$('#desloc').value || 0) * dt * (dpr); }
+  if (pvQ >= a.quadros.length) pvQ = 0;
+  px.clearRect(0, 0, pv.width, pv.height); px.imageSmoothingEnabled = false;
+  if (blocos()){ previaBlocos(); requestAnimationFrame(animarPrevia); return; }
+  const w = P.w * esc, h = P.h * esc, chaoY = pv.height * 0.7;
+  const x = ((pvX % (pv.width + w)) + pv.width + w) % (pv.width + w) - w;
+  const desl = +$('#desloc').value ? x : (pv.width - w) / 2;
+  tmp.width = P.w; tmp.height = P.h; tx.putImageData(a.quadros[pvQ], 0, 0);
+  px.drawImage(tmp, Math.round(desl), Math.round(chaoY - (P.chao + 1) * esc), w, h);
+  px.fillStyle = 'rgba(15,27,45,.7)'; px.font = (12 * dpr) + 'px JetBrains Mono, monospace';
+  px.fillText((pvQ + 1) + '/' + a.quadros.length, 8 * dpr, 18 * dpr);
+  requestAnimationFrame(animarPrevia);
+}
+function previaBlocos(){
+  const a = anim(), cmp = +$('#cmp').value, alvo = cmp >= 0 ? a.quadros[cmp] : null;
+  const linhas = alvo ? 2 : 3, colunas = alvo ? 4 : 3;
+  const t = Math.max(1, Math.floor(Math.min(pv.width / (colunas * P.w), pv.height / (linhas * P.h)))) ;
+  const W = colunas * P.w * t, H = linhas * P.h * t, x0 = Math.floor((pv.width - W) / 2), y0 = Math.floor((pv.height - H) / 2);
+  px.fillStyle = '#1B2532'; px.fillRect(0, 0, pv.width, pv.height);
+  for (let j = 0; j < linhas; j++) for (let i = 0; i < colunas; i++){
+    const q = alvo ? ((i + j) % 2 ? alvo : a.quadros[qI]) : a.quadros[qI];
+    tmp.width = P.w; tmp.height = P.h; tx.putImageData(q, 0, 0);
+    px.drawImage(tmp, x0 + i * P.w * t, y0 + j * P.h * t, P.w * t, P.h * t);
+  }
+}
+$('#cmp').addEventListener('change', () => {});
+$('#bTocar').addEventListener('click', () => { tocando = !tocando; $('#bTocar').setAttribute('aria-pressed', tocando); $('#bTocar').textContent = tocando ? 'Pausar' : 'Tocar'; });
+$('#fps').addEventListener('change', e => { anim().fps = Math.max(1, Math.min(30, +e.target.value || 8)); desenharAnims(); autosalvar(); });
+
+/* ---------------- modais ---------------- */
+function abrirModal(html){ $('#caixa').innerHTML = html; $('#modal').classList.add('on'); const f = $('#caixa').querySelector('input,select,button'); if (f) f.focus(); }
+function fecharModal(){ $('#modal').classList.remove('on'); }
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal' || e.target.dataset.fechar !== undefined) fecharModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') fecharModal(); });
+
+$('#bNovo').addEventListener('click', () => abrirModal(
+  '<h3>Novo personagem ou objeto</h3><p>O projeto atual fica salvo neste navegador até você começar o novo. Para guardar uma cópia, use Salvar projeto antes.</p>' +
+  '<label class="campo">Nome<input id="nNome" value="Personagem"></label>' +
+  '<label class="campo">Tamanho do quadro<select id="nTam"><option>16</option><option>24</option><option>32</option><option selected>48</option><option>64</option><option>96</option></select></label>' +
+  '<label class="campo">Modelo<select id="nMod"><option value="personagem">Personagem: parado 2, andar 4, correr 6, pular 3, atacar 4, dano 1</option><option value="objeto">Objeto animado: 4 quadros</option><option value="vazio">Vazio: 1 animação de 1 quadro</option><option value="blocos">Blocos de cenário (tileset): 8 blocos vazios</option><option value="blocos_of2">Blocos da Oficina 2: os 24 blocos ampliados, para redesenhar</option></select></label>' +
+  '<div class="acoes"><button class="btn" type="button" data-fechar>Cancelar</button><button class="btn pri" type="button" id="nOk">Criar</button></div>'));
+$('#caixa').addEventListener('click', e => {
+  const id = e.target.closest('button') && e.target.closest('button').id;
+  if (id === 'nOk'){ const t = +$('#nTam').value, mod = $('#nMod').value; P = projetoNovo($('#nNome').value.trim() || 'Personagem', t, t, mod === 'blocos_of2' ? 'blocos' : mod);
+    if (mod === 'blocos_of2'){ const qs = quadrosDaBib('tiles', t, t); const nomes = ['grama','terra','pedra','tijolo','madeira','agua','areia_clara','musgo','arbusto','flor','placa','porta','espinhos','escada','gelo','areia','agua_2','agua_3','tocha','tocha_2','tocha_3','','','']; P.anims[0].quadros = qs; P.anims[0].meta = qs.map((_, i) => ({nome: nomes[i] || '', solido: [0,1,2,3,4].includes(i)})); } aI = 0; qI = 0; pilha = []; refazer = []; $('#nome').value = P.nome; fecharModal(); zoom = zoomQueCabe(); tudo(); ajustarTela(); autosalvar(); }
+  if (id === 'aOk'){ const n = $('#aNome').value.trim(); if (n){ P.anims.push({nome: n, fps: 8, loop: true, quadros: [novoQuadro(P.w, P.h)]}); aI = P.anims.length - 1; qI = 0; fecharModal(); tudo(); autosalvar(); } }
+  if (id === 'rOk'){ const n = $('#rNome').value.trim(); if (n){ anim().nome = n; fecharModal(); tudo(); autosalvar(); } }
+  if (id === 'dOk'){ P.anims.splice(aI, 1); aI = Math.max(0, aI - 1); qI = 0; fecharModal(); tudo(); autosalvar(); }
+  if (id === 'bibSub' || id === 'bibNova'){
+    const nome = $('#caixa').querySelector('.bib button.on')?.dataset.n; if (!nome){ avisar('Escolha um sprite'); return; }
+    const qs = quadrosDaBib(nome, P.w, P.h); if (!qs.length) return;
+    if (blocos()){ guardar(); if (id === 'bibSub'){ anim().quadros = qs; anim().meta = qs.map(() => ({nome: '', solido: false})); qI = 0; } else { emendar(anim(), anim().quadros.length, 0, ...qs.map(q => ({q}))); qI = anim().quadros.length - qs.length; } }
+    else if (id === 'bibSub'){ guardar(); anim().quadros = qs; anim().meta = null; qI = 0; }
+    else { P.anims.push({nome, fps: 8, loop: true, quadros: qs}); aI = P.anims.length - 1; qI = 0; }
+    fecharModal(); tudo(); autosalvar(); avisar(qs.length + ' quadros importados');
+  }
+  const bb = e.target.closest('.bib button'); if (bb){ $('#caixa').querySelectorAll('.bib button').forEach(x => x.classList.toggle('on', x === bb)); }
+  if (id === 'cpDart'){ copiar($('#codDart').textContent); }
+});
+$('#bNovaAnim').addEventListener('click', () => abrirModal('<h3>Nova animação</h3><p>Use nomes curtos, sem espaço: viram nomes no código da Flame.</p><label class="campo">Nome<input id="aNome" value="nova"></label><div class="acoes"><button class="btn" type="button" data-fechar>Cancelar</button><button class="btn pri" type="button" id="aOk">Criar</button></div>'));
+$('#bRenAnim').addEventListener('click', () => abrirModal('<h3>Renomear animação</h3><label class="campo">Nome<input id="rNome" value="' + esc(anim().nome) + '"></label><div class="acoes"><button class="btn" type="button" data-fechar>Cancelar</button><button class="btn pri" type="button" id="rOk">Salvar</button></div>'));
+$('#bDelAnim').addEventListener('click', () => { if (P.anims.length < 2){ avisar('O projeto precisa de pelo menos uma animação'); return; } abrirModal('<h3>Apagar "' + esc(anim().nome) + '"?</h3><p>Os ' + anim().quadros.length + ' quadros desta animação serão apagados. Dá para recuperar só abrindo um projeto salvo antes.</p><div class="acoes"><button class="btn" type="button" data-fechar>Cancelar</button><button class="btn pri" type="button" id="dOk" style="background:var(--err);border-color:var(--err)">Apagar</button></div>'); });
+$('#bBib').addEventListener('click', () => {
+  abrirModal('<h3>Biblioteca da Oficina 2</h3><p>Os sprites da Oficina Flutter 2 ampliados para 48×48 com o algoritmo Scale3x. Use como base: importe, desenhe por cima e acrescente quadros. Eles são encaixados no centro e apoiados no chão do quadro.</p><div class="bib">' +
+    BIB.map(b => '<button type="button" data-n="' + b.nome + '"><canvas width="' + b.fw + '" height="' + b.fh + '"></canvas><b>' + esc(b.nome) + '</b><small>' + b.n + ' quadro' + (b.n > 1 ? 's' : '') + ' · ' + b.fw + '×' + b.fh + '</small></button>').join('') +
+    '</div><div class="acoes"><button class="btn" type="button" data-fechar>Cancelar</button><button class="btn" type="button" id="bibNova">' + (blocos() ? 'Acrescentar aos blocos' : 'Criar animação nova') + '</button><button class="btn pri" type="button" id="bibSub">' + (blocos() ? 'Substituir todos os blocos' : 'Substituir "' + esc(anim().nome) + '"') + '</button></div>');
+  $('#caixa').querySelectorAll('.bib button').forEach(bt => { const b = BIB.find(x => x.nome === bt.dataset.n), im = BIBIMG[b.nome]; if (im) bt.querySelector('canvas').getContext('2d').drawImage(im, 0, 0, b.fw, b.fh, 0, 0, b.fw, b.fh); });
+});
+
+/* ---------------- importar / abrir / salvar ---------------- */
+$('#bImportar').addEventListener('click', () => $('#fPng').click());
+$('#fPng').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return; const r = new FileReader();
+  r.onload = () => { const im = new Image(); im.onload = () => {
+    const cols = Math.max(1, Math.floor(im.width / P.w)), rows = Math.max(1, Math.floor(im.height / P.h)), qs = [];
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++){ const c = document.createElement('canvas'); c.width = P.w; c.height = P.h; const x = c.getContext('2d'); x.drawImage(im, i * P.w, j * P.h, P.w, P.h, 0, 0, P.w, P.h); qs.push(x.getImageData(0, 0, P.w, P.h)); }
+    guardar(); anim().quadros = qs; anim().meta = null; metaDe(anim()); qI = 0; tudo(); autosalvar(); avisar(qs.length + (blocos() ? ' blocos' : ' quadros') + ' de ' + P.w + '×' + P.h + ' importados');
+  }; im.src = r.result; }; r.readAsDataURL(f); e.target.value = '';
+});
+function serializar(){
+  const png = q => { const c = miniCanvas(q); return c.toDataURL('image/png'); };
+  return JSON.stringify({ateliê: 2, nome: P.nome, tipo: P.tipo || 'personagem', colunas: P.colunas || 8, w: P.w, h: P.h, chao: P.chao, paleta: P.paleta, anims: P.anims.map(a => ({nome: a.nome, fps: a.fps, loop: a.loop, meta: metaDe(a), quadros: a.quadros.map(png)}))});
+}
+function desserializar(txt){
+  const j = JSON.parse(txt);
+  const quadroDe = url => new Promise(ok => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = j.w; c.height = j.h; const x = c.getContext('2d'); x.drawImage(im, 0, 0); ok(x.getImageData(0, 0, j.w, j.h)); }; im.onerror = () => ok(novoQuadro(j.w, j.h)); im.src = url; });
+  return Promise.all(j.anims.map(a => Promise.all(a.quadros.map(quadroDe)).then(qs => ({nome: String(a.nome), fps: +a.fps || 8, loop: !!a.loop, quadros: qs, meta: Array.isArray(a.meta) ? a.meta.map(m => ({nome: String(m.nome || ''), solido: !!m.solido})) : null}))))
+    .then(anims => ({nome: String(j.nome || 'Personagem'), tipo: j.tipo === 'blocos' ? 'blocos' : 'personagem', colunas: +j.colunas || 8, w: j.w, h: j.h, chao: j.chao ?? j.h - 1, paleta: Array.isArray(j.paleta) ? j.paleta.map(String) : [...PALETA0], anims}));
+}
+$('#bAbrir').addEventListener('click', () => $('#fProj').click());
+$('#fProj').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return; const r = new FileReader();
+  r.onload = () => desserializar(r.result).then(p => { P = p; aI = 0; qI = 0; pilha = []; refazer = []; $('#nome').value = P.nome; zoom = zoomQueCabe(); tudo(); ajustarTela(); autosalvar(); avisar('Projeto aberto'); }).catch(() => avisar('Esse arquivo não é um projeto do Ateliê'));
+  r.readAsText(f); e.target.value = '';
+});
+let salvarT;
+function autosalvar(){ clearTimeout(salvarT); salvarT = setTimeout(() => { try { localStorage.setItem('atelie-sprites', serializar()); } catch (e) {} }, 600); }
+$('#nome').addEventListener('input', e => { P.nome = e.target.value; autosalvar(); });
+
+/* ---------------- downloads ---------------- */
+let downloads = null;
+const promD = (window.claude && window.claude.use) ? window.claude.use('downloads').then(d => (downloads = d)).catch(() => null) : Promise.resolve(null);
+function baixarNavegador(nome, dados){ try { const b = dados instanceof Blob ? dados : new Blob([dados]); const u = URL.createObjectURL(b); const a = document.createElement('a'); a.href = u; a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); return true; } catch (e) { return false; } }
+async function baixar(nome, dados, tipo){
+  const d = downloads || await promD;
+  if (!d){ if (!window.claude && baixarNavegador(nome, dados)) { avisar(nome + ' salvo'); return; } falhaDownload(nome, dados, tipo); return; }
+  try { await d.save({filename: nome, data: dados}); avisar(nome + ' salvo'); }
+  catch (e) { if (e && e.code === 'declined') avisar('Download cancelado'); else falhaDownload(nome, dados, tipo); }
+}
+function falhaDownload(nome, dados, tipo){
+  abrirModal('<h3>Não deu para baixar aqui</h3><p>Abra o Ateliê no navegador de um computador para baixar ' + esc(nome) + '.' + (tipo === 'png' ? ' Por enquanto, a imagem está abaixo: clique com o botão direito (ou segure no celular) para salvá-la.' : '') + '</p>' + (tipo === 'png' ? '<img class="img-fb" id="imgFb" alt="Folha de sprites">' : '') + '<div class="acoes"><button class="btn pri" type="button" data-fechar>Fechar</button></div>');
+  if (tipo === 'png'){ const u = URL.createObjectURL(dados); $('#imgFb').src = u; }
+}
+async function copiar(t){ try { await navigator.clipboard.writeText(t); avisar('Copiado'); } catch (e) { avisar('Selecione o código e copie com Ctrl+C'); } }
+$('#bSalvar').addEventListener('click', () => baixar(nomeArq() + '.json', serializar(), 'json'));
+const nomeArq = () => (P.nome || 'sprite').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'sprite';
+const ident = s => { let r = s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, ''); if (!r || /^\d/.test(r)) r = 'a_' + r; return r.replace(/_([a-z0-9])/g, (_, c) => c.toUpperCase()); };
+
+/* zip sem compressão */
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++){ let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = u => { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function zip(arqs){
+  const enc = new TextEncoder(), partes = [], central = []; let off = 0;
+  for (const f of arqs){
+    const nome = enc.encode(f.nome), dados = f.dados, crc = crc32(dados), lh = new DataView(new ArrayBuffer(30)), ch = new DataView(new ArrayBuffer(46));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(12, 0x21, true); lh.setUint32(14, crc, true); lh.setUint32(18, dados.length, true); lh.setUint32(22, dados.length, true); lh.setUint16(26, nome.length, true);
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(14, 0x21, true); ch.setUint32(16, crc, true); ch.setUint32(20, dados.length, true); ch.setUint32(24, dados.length, true); ch.setUint16(28, nome.length, true); ch.setUint32(42, off, true);
+    partes.push(new Uint8Array(lh.buffer), nome, dados); central.push(new Uint8Array(ch.buffer), nome); off += 30 + nome.length + dados.length;
+  }
+  const tam = central.reduce((s, x) => s + x.length, 0), fim = new DataView(new ArrayBuffer(22));
+  fim.setUint32(0, 0x06054b50, true); fim.setUint16(8, arqs.length, true); fim.setUint16(10, arqs.length, true); fim.setUint32(12, tam, true); fim.setUint32(16, off, true);
+  return new Blob([...partes, ...central, new Uint8Array(fim.buffer)], {type: 'application/zip'});
+}
+const blobDe = c => new Promise(ok => c.toBlob(ok, 'image/png'));
+async function bytes(blob){ return new Uint8Array(await blob.arrayBuffer()); }
+function folhaAtlas(){
+  const cols = Math.max(...P.anims.map(a => a.quadros.length)), c = document.createElement('canvas');
+  c.width = cols * P.w; c.height = P.anims.length * P.h; const x = c.getContext('2d');
+  P.anims.forEach((a, j) => a.quadros.forEach((q, i) => x.putImageData(q, i * P.w, j * P.h)));
+  return c;
+}
+function folhaAnim(a){ const c = document.createElement('canvas'); c.width = a.quadros.length * P.w; c.height = P.h; const x = c.getContext('2d'); a.quadros.forEach((q, i) => x.putImageData(q, i * P.w, 0)); return c; }
+function codigoDart(){
+  const n = nomeArq(), Classe = ident(n).replace(/^./, c => c.toUpperCase());
+  const nomes = P.anims.map(a => ident(a.nome));
+  return '// Gerado pelo Ateliê de Sprites: ' + P.nome + ' (' + P.w + '×' + P.h + ')\n' +
+    '// Copie ' + n + '.png para assets/images/ e declare a pasta no pubspec.yaml.\n' +
+    "import 'package:flame/components.dart';\nimport 'package:flame/flame.dart';\n\n" +
+    'enum Estado' + Classe + ' { ' + nomes.join(', ') + ' }\n\n' +
+    'Future<Map<Estado' + Classe + ', SpriteAnimation>> carregar' + Classe + '() async {\n' +
+    "  final imagem = await Flame.images.load('" + n + ".png');\n" +
+    '  SpriteAnimation anim(int linha, int quadros, double passo, {bool loop = true}) =>\n' +
+    '      SpriteAnimation.fromFrameData(\n        imagem,\n        SpriteAnimationData.sequenced(\n' +
+    '          amount: quadros,\n          stepTime: passo,\n          textureSize: Vector2(' + P.w + ', ' + P.h + '),\n' +
+    '          texturePosition: Vector2(0, linha * ' + P.h + '.0),\n          loop: loop,\n        ),\n      );\n' +
+    '  return {\n' + P.anims.map((a, j) => '    Estado' + Classe + '.' + nomes[j] + ': anim(' + j + ', ' + a.quadros.length + ', ' + (1 / a.fps).toFixed(3) + (a.loop ? '' : ', loop: false') + '),').join('\n') + '\n  };\n}\n\n' +
+    '// Uso num SpriteAnimationGroupComponent<Estado' + Classe + '>:\n//   animations = await carregar' + Classe + '();\n//   current = Estado' + Classe + '.' + nomes[0] + ';\n';
+}
+function folhaBlocos(){
+  const a = anim(), cols = Math.min(P.colunas || 8, a.quadros.length), linhas = Math.ceil(a.quadros.length / cols), c = document.createElement('canvas');
+  c.width = cols * P.w; c.height = linhas * P.h; const x = c.getContext('2d');
+  a.quadros.forEach((q, i) => x.putImageData(q, (i % cols) * P.w, Math.floor(i / cols) * P.h));
+  return {c, cols};
+}
+const xml = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function tsx(n, cols, W, H){
+  const a = anim(), meta = metaDe(a);
+  const props = meta.map((m, i) => (m.nome || m.solido) ? '  <tile id="' + i + '">\n   <properties>\n' + (m.nome ? '    <property name="nome" value="' + xml(m.nome) + '"/>\n' : '') + (m.solido ? '    <property name="solido" type="bool" value="true"/>\n' : '') + '   </properties>\n  </tile>\n' : '').join('');
+  return '<?xml version="1.0" encoding="UTF-8"?>\n<tileset version="1.10" tiledversion="1.10.2" name="' + xml(n) + '" tilewidth="' + P.w + '" tileheight="' + P.h + '" tilecount="' + a.quadros.length + '" columns="' + cols + '">\n <image source="' + xml(n) + '.png" width="' + W + '" height="' + H + '"/>\n' + props + '</tileset>\n';
+}
+function codigoBlocos(){
+  const n = nomeArq();
+  return '// Gerado pelo Ateliê de Sprites: tileset ' + P.nome + ' (' + P.w + '×' + P.h + ')\n' +
+    '// 1. Copie ' + n + '.png e ' + n + '.tsx para assets/tiles/ (declare a pasta no pubspec.yaml).\n' +
+    '// 2. No Tiled: Mapa > Adicionar tileset externo > ' + n + '.tsx, e pinte a fase.\n' +
+    '// 3. Os blocos marcados como sólidos no Ateliê viram paredes:\n\n' +
+    "import 'package:flame/components.dart';\nimport 'package:flame_tiled/flame_tiled.dart';\n\n" +
+    'Future<void> carregarFase(World world, String arquivo, PositionComponent Function(Vector2 pos, Vector2 tam) parede) async {\n' +
+    '  final mapa = await TiledComponent.load(arquivo, Vector2.all(' + P.w + '));\n  await world.add(mapa);\n\n' +
+    '  for (final camada in mapa.tileMap.map.layers.whereType<TileLayer>()) {\n' +
+    '    final dados = camada.tileData;\n    if (dados == null) continue;\n' +
+    '    for (var y = 0; y < dados.length; y++) {\n      for (var x = 0; x < dados[y].length; x++) {\n' +
+    '        final gid = dados[y][x].tile;\n        if (gid == 0) continue;\n' +
+    '        final bloco = mapa.tileMap.map.tileByGid(gid);\n' +
+    "        if (bloco?.properties.getValue<bool>('solido') == true) {\n" +
+    '          await world.add(parede(Vector2(x * ' + P.w + '.0, y * ' + P.h + '.0), Vector2.all(' + P.w + ')));\n' +
+    '        }\n      }\n    }\n  }\n}\n\n' +
+    '// Confira os nomes tileByGid e getValue na versão do pacote tiled instalada.\n';
+}
+function exportarBlocos(){
+  abrirModal('<h3>Exportar tileset para o Tiled e a Flame</h3><p>O pacote traz a folha de blocos (' + (P.colunas || 8) + ' colunas), o arquivo .tsx que o Tiled abre direto, com o nome e o sólido de cada bloco, e o código Dart que monta a fase e cria as paredes.</p>' +
+    '<pre class="dart" id="codDart">' + esc(codigoBlocos()) + '</pre>' +
+    '<div class="acoes"><button class="btn" type="button" id="cpDart">Copiar código</button><button class="btn" type="button" id="exFolha">Só a folha (.png)</button><button class="btn pri" type="button" id="exZipB">Baixar pacote (.zip)</button></div>');
+  $('#exFolha').addEventListener('click', async () => baixar(nomeArq() + '.png', await blobDe(folhaBlocos().c), 'png'));
+  $('#exZipB').addEventListener('click', async () => {
+    const n = nomeArq(), enc = new TextEncoder(), {c, cols} = folhaBlocos();
+    baixar(n + '.zip', zip([
+      {nome: n + '/' + n + '.png', dados: await bytes(await blobDe(c))},
+      {nome: n + '/' + n + '.tsx', dados: enc.encode(tsx(n, cols, c.width, c.height))},
+      {nome: n + '/' + n + '_fase.dart', dados: enc.encode(codigoBlocos())},
+      {nome: n + '/' + n + '.atelie.json', dados: enc.encode(serializar())},
+    ]), 'zip');
+  });
+}
+$('#bExportar').addEventListener('click', () => {
+  if (blocos()){ exportarBlocos(); return; }
+  abrirModal('<h3>Exportar para a Flame</h3><p>O pacote traz a folha com todas as animações (uma por linha), uma folha separada para cada animação, um JSON com os quadros e o código Dart que carrega tudo.</p>' +
+    '<pre class="dart" id="codDart">' + esc(codigoDart()) + '</pre>' +
+    '<div class="acoes"><button class="btn" type="button" id="cpDart">Copiar código</button><button class="btn" type="button" id="exAnim">Só a folha de "' + esc(anim().nome) + '" (.png)</button><button class="btn pri" type="button" id="exZip">Baixar pacote (.zip)</button></div>');
+  $('#exAnim').addEventListener('click', async () => baixar(nomeArq() + '_' + ident(anim().nome) + '.png', await blobDe(folhaAnim(anim())), 'png'));
+  $('#exZip').addEventListener('click', async () => {
+    const n = nomeArq(), enc = new TextEncoder(), arqs = [];
+    arqs.push({nome: n + '/' + n + '.png', dados: await bytes(await blobDe(folhaAtlas()))});
+    for (const a of P.anims) arqs.push({nome: n + '/animacoes/' + ident(a.nome) + '.png', dados: await bytes(await blobDe(folhaAnim(a)))});
+    const meta = {imagem: n + '.png', larguraQuadro: P.w, alturaQuadro: P.h, animacoes: Object.fromEntries(P.anims.map((a, j) => [a.nome, {linha: j, quadros: a.quadros.length, fps: a.fps, loop: a.loop}]))};
+    arqs.push({nome: n + '/' + n + '.json', dados: enc.encode(JSON.stringify(meta, null, 2))});
+    arqs.push({nome: n + '/' + n + '.dart', dados: enc.encode(codigoDart())});
+    arqs.push({nome: n + '/' + n + '.atelie.json', dados: enc.encode(serializar())});
+    baixar(n + '.zip', zip(arqs), 'zip');
+  });
+});
+
+/* ---------------- zoom, opções, atalhos ---------------- */
+$('#zMais').addEventListener('click', () => { zoom = Math.min(32, zoom + 2); ajustarTela(); });
+$('#zMenos').addEventListener('click', () => { zoom = Math.max(2, zoom - 2); ajustarTela(); });
+$('#oCebola').addEventListener('change', e => { cebola = e.target.checked; desenhar(); });
+$('#oGrade').addEventListener('change', e => { grade = e.target.checked; desenhar(); });
+$('#oGuias').addEventListener('change', e => { guias = e.target.checked; desenhar(); });
+$('#oContinuo').addEventListener('change', e => { continuo = e.target.checked; });
+$('#oEmendas').addEventListener('change', e => { emendas = e.target.checked; desenhar(); });
+$('#bDesfazer').addEventListener('click', () => restaurar(pilha, refazer));
+$('#bRefazer').addEventListener('click', () => restaurar(refazer, pilha));
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input,select,textarea') || $('#modal').classList.contains('on')) return;
+  const k = e.key.toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && k === 'z'){ e.preventDefault(); restaurar(e.shiftKey ? refazer : pilha, e.shiftKey ? pilha : refazer); return; }
+  if ((e.ctrlKey || e.metaKey) && k === 'y'){ e.preventDefault(); restaurar(refazer, pilha); return; }
+  const mapa = {b: 'lapis', e: 'borracha', g: 'balde', i: 'conta', l: 'linha', r: 'ret', o: 'elipse', m: 'mover'};
+  if (mapa[k]){ ferramenta = mapa[k]; montarFerramentas(); return; }
+  if (k === 'arrowright'){ qI = (qI + 1) % anim().quadros.length; desenharQuadros(); desenhar(); }
+  if (k === 'arrowleft'){ qI = (qI - 1 + anim().quadros.length) % anim().quadros.length; desenharQuadros(); desenhar(); }
+  if (k === ' '){ e.preventDefault(); $('#bTocar').click(); }
+});
+
+function tudo(){ document.body.classList.toggle('blocos', blocos()); if (qI >= anim().quadros.length) qI = anim().quadros.length - 1; $('#fps').value = anim().fps; desenharAnims(); desenharQuadros(); desenhar(); }
+
+/* ---------------- início: o caramelo da Oficina 2 já carregado ---------------- */
+carregarBib().then(async () => {
+  let salvo = null; try { salvo = localStorage.getItem('atelie-sprites'); } catch (e) {}
+  if (salvo){ try { P = await desserializar(salvo); } catch (e) { P = null; } }
+  if (!P){
+    P = projetoNovo('Caramelo', 48, 48, 'personagem');
+    const usar = (i, nome, extra) => { const qs = quadrosDaBib(nome, 48, 48); if (qs.length){ P.anims[i].quadros = qs; while (extra && P.anims[i].quadros.length < extra) P.anims[i].quadros.push(novoQuadro(48, 48)); } };
+    usar(0, 'caramelo_sentado'); usar(1, 'heroi'); usar(2, 'heroi', 6); usar(3, 'caramelo_pulo', 3); usar(4, 'caramelo_latindo', 4);
+    P.anims[5].quadros = quadrosDaBib('caramelo_pulo', 48, 48);
+    aI = 1;
+  }
+  $('#nome').value = P.nome;
+  montarFerramentas(); desenharPaleta(); definirCor(cor); zoom = zoomQueCabe(); tudo(); ajustarTela();
+  requestAnimationFrame(animarPrevia);
+});
+}
+</script>
+</body>
+</html>

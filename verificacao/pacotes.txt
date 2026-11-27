@@ -1,0 +1,9 @@
+collection
+flame
+flame_audio
+flame_behaviors
+flame_bloc
+flame_test
+flutter_bloc
+jenny
+shared_preferences

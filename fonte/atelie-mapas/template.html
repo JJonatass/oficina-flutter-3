@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ateliê de Mapas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a prancheta de quem monta fases, direta e de oficina.
+   IDEA: uma maquete sobre papel quadriculado: blocos do lado, a fase no meio, e um botão para soltar o caramelo nela.
+   PICTURE: a fase de plataforma da Oficina 2 já montada em 48×48, ocupando o centro.
+   COLOUR and TYPE: mesma família do Ateliê de Sprites (azul #0B64D8, cinzas frios), IBM Plex Sans, JetBrains Mono para números.
+   LAYOUT: ferramentas à esquerda, fase no centro rolando, blocos/camadas/objetos à direita; abaixo de 900px empilha. */
+:root{color-scheme:light dark;
+--bg:light-dark(#E9EDF2,#0B1018);--panel:light-dark(#FFFFFF,#141C27);--panel2:light-dark(#F3F6F9,#1B2532);
+--ink:light-dark(#0F1B2D,#E6EDF6);--ink2:light-dark(#55657C,#93A4BB);--line:light-dark(#D3DBE5,#263347);
+--accent:light-dark(#0B64D8,#5AA2FF);--accent-ink:light-dark(#fff,#071222);--soft:light-dark(#DCE9FD,#16305A);--ok:light-dark(#0A8467,#3CCB9F);--err:light-dark(#C42B3B,#FF6B7A)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+.top h1{font-size:18px;margin:0 8px 0 0;white-space:nowrap}
+.top input.nome{width:170px;min-height:40px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);font-size:16px}
+.top .info{font:13px "JetBrains Mono",monospace;color:var(--ink2);margin-right:auto}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--panel);font-weight:600;font-size:14px;white-space:nowrap}
+.btn:hover{border-color:var(--accent)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.verde{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn svg{width:18px;height:18px;flex:none}
+.btn.mini{min-height:36px;padding:0 9px}
+.app{display:grid;grid-template-columns:64px minmax(0,1fr) 310px;height:calc(100vh - 57px);min-height:540px}
+.ferr{background:var(--panel);border-right:1px solid var(--line);padding:8px 6px;display:flex;flex-direction:column;gap:4px;overflow-y:auto}
+.ferr button{width:50px;height:46px;border-radius:9px;border:1px solid transparent;background:none;display:grid;place-items:center}
+.ferr button:hover{background:var(--panel2)}
+.ferr button[aria-pressed=true]{background:var(--soft);border-color:var(--accent);color:var(--accent)}
+.ferr svg{width:24px;height:24px}
+.ferr hr{width:100%;border:0;border-top:1px solid var(--line);margin:4px 0}
+.centro{display:flex;flex-direction:column;min-height:0;position:relative}
+.barra{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 12px;font-size:13px;color:var(--ink2)}
+.barra label{display:inline-flex;gap:6px;align-items:center;min-height:36px;cursor:pointer}
+.barra input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
+.barra input[type=number]{width:64px;min-height:36px;padding:0 6px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);font-size:16px}
+.barra .sep{width:1px;height:24px;background:var(--line);margin:0 4px}
+.rolagem{flex:1;overflow:auto;padding:16px;min-height:0}
+#cv{display:block;image-rendering:pixelated;touch-action:none;cursor:crosshair;box-shadow:0 0 0 1px var(--line),0 12px 40px rgba(0,0,0,.18)}
+.coord{position:absolute;right:14px;bottom:8px;font:12px "JetBrains Mono",monospace;color:var(--ink2);background:var(--panel);padding:2px 6px;border-radius:6px}
+.lado{background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:16px}
+.lado h2{font-size:13px;margin:0 0 8px;color:var(--ink2);font-weight:600}
+.blocos{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px}
+.blocos button{position:relative;padding:3px;border:2px solid var(--line);border-radius:9px;background:var(--panel2)}
+.blocos button.on{border-color:var(--accent);background:var(--soft)}
+.blocos canvas{display:block;width:100%;aspect-ratio:1;image-rendering:pixelated}
+.blocos i{position:absolute;left:4px;top:2px;font:600 10px "JetBrains Mono",monospace;font-style:normal;background:var(--panel);border-radius:3px;padding:0 3px}
+.blocos b{position:absolute;right:4px;top:3px;width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.nomebloco{font-size:13px;color:var(--ink2);margin-top:6px;min-height:20px}
+.camadas{display:grid;gap:4px}
+.camadas label{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line);border-radius:9px;min-height:44px;cursor:pointer}
+.camadas label.on{background:var(--soft);border-color:var(--accent)}
+.camadas input[type=radio]{accent-color:var(--accent);width:18px;height:18px}
+.camadas .olho{margin-left:auto;min-height:32px;padding:0 8px;border-radius:7px;border:1px solid var(--line);background:var(--panel);font-size:12px}
+.camadas small{display:block;font-size:12px;color:var(--ink2)}
+.objs{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px}
+.objs button{display:grid;justify-items:center;gap:2px;padding:6px 4px;border:2px solid var(--line);border-radius:9px;background:var(--panel2);font-size:12px}
+.objs button.on{border-color:var(--accent);background:var(--soft)}
+.objs canvas{width:40px;height:40px;image-rendering:pixelated}
+.props{display:grid;gap:6px;margin-top:8px;font-size:14px}
+.props input{min-height:40px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);font-size:16px;width:100%}
+.dica{font-size:13px;color:var(--ink2);margin:0}
+.modal{position:fixed;inset:0;background:rgba(5,10,20,.55);display:none;place-items:center;z-index:50;padding:16px}
+.modal.on{display:grid}
+.caixa{background:var(--panel);border-radius:16px;max-width:720px;width:100%;max-height:88vh;overflow:auto;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.caixa h3{margin:0 0 6px;font-size:20px}
+.caixa p{margin:0 0 12px;color:var(--ink2)}
+.caixa .acoes{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:16px}
+.campo{display:grid;gap:4px;margin:10px 0}
+.campo select,.campo input{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);font-size:16px}
+pre.dart{background:#0D1520;color:#D6E2F2;border-radius:10px;padding:12px;font:12.5px/1.5 "JetBrains Mono",monospace;overflow:auto;max-height:260px}
+.aviso{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:80;max-width:90vw}
+.aviso.on{opacity:1}
+/* teste da fase */
+.teste{position:fixed;inset:0;background:#0B1018;z-index:70;display:none;flex-direction:column}
+.teste.on{display:flex}
+.teste header{display:flex;gap:10px;align-items:center;padding:10px 14px;color:#E6EDF6;flex-wrap:wrap}
+.teste header b{font-size:16px}
+.teste header span{font:14px "JetBrains Mono",monospace;color:#93A4BB}
+.teste header .btn{margin-left:auto;background:#141C27;border-color:#263347;color:#E6EDF6}
+#tv{flex:1;width:100%;min-height:0;image-rendering:pixelated;display:block}
+.toque{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;padding:16px;pointer-events:none}
+.toque div{display:flex;gap:12px}
+.toque button{pointer-events:auto;width:72px;height:72px;border-radius:50%;border:2px solid rgba(255,255,255,.4);background:rgba(255,255,255,.14);color:#fff;font-size:26px;touch-action:none;user-select:none}
+.msg{position:absolute;inset:0;display:none;place-items:center;pointer-events:none}
+.msg.on{display:grid}
+.msg div{background:rgba(11,16,24,.86);color:#fff;padding:22px 30px;border-radius:16px;font-size:24px;font-weight:700;text-align:center}
+.msg small{display:block;font-size:15px;font-weight:400;color:#B8C6D8;margin-top:6px}
+@media(max-width:900px){
+.app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(360px,58vh) auto;height:auto}
+.ferr{flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--line)}
+.ferr hr{display:none}
+.lado{border-left:0;border-top:1px solid var(--line)}
+}
+@media(hover:hover) and (pointer:fine){.toque{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Ateliê de Mapas</h1>
+  <input class="nome" id="nome" aria-label="Nome da fase" value="fase1">
+  <span class="info" id="info"></span>
+  <button class="btn" id="bNovo" type="button">Nova fase</button>
+  <button class="btn" id="bTileset" type="button">Trocar blocos</button>
+  <button class="btn" id="bAbrir" type="button">Abrir fase</button>
+  <button class="btn" id="bSalvar" type="button">Salvar fase</button>
+  <button class="btn verde" id="bTestar" type="button"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>Testar fase</button>
+  <button class="btn pri" id="bExportar" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Exportar para a Flame</button>
+  <input type="file" id="fTileset" accept=".zip,.json,.png" hidden>
+  <input type="file" id="fFase" accept=".json,.tmx,application/json" hidden>
+</header>
+
+<div class="app">
+  <nav class="ferr" id="ferr" aria-label="Ferramentas"></nav>
+  <section class="centro" aria-label="Fase">
+    <div class="barra">
+      <button class="btn mini" id="zMenos" type="button" aria-label="Diminuir zoom">−</button>
+      <span id="zTxt" style="font:13px JetBrains Mono,monospace;min-width:48px;text-align:center"></span>
+      <button class="btn mini" id="zMais" type="button" aria-label="Aumentar zoom">+</button>
+      <span class="sep"></span>
+      <label><input type="checkbox" id="oGrade" checked> Grade</label>
+      <label><input type="checkbox" id="oSolidos"> Mostrar sólidos</label>
+      <span class="sep"></span>
+      <label>Largura <input type="number" id="mW" min="8" max="300"></label>
+      <label>Altura <input type="number" id="mH" min="6" max="200"></label>
+      <button class="btn mini" id="bTam" type="button">Aplicar tamanho</button>
+      <span class="sep"></span>
+      <button class="btn mini" id="bDesfazer" type="button" title="Ctrl+Z">Desfazer</button>
+      <button class="btn mini" id="bRefazer" type="button" title="Ctrl+Y">Refazer</button>
+    </div>
+    <div class="rolagem" id="rolagem"><canvas id="cv"></canvas></div>
+    <div class="coord" id="coord"></div>
+  </section>
+  <aside class="lado">
+    <section>
+      <h2>Camadas</h2>
+      <div class="camadas" id="camadas"></div>
+    </section>
+    <section id="secBlocos">
+      <h2>Blocos <span id="tsNome" style="font-weight:400"></span></h2>
+      <div class="blocos" id="blocos"></div>
+      <div class="nomebloco" id="nomeBloco"></div>
+    </section>
+    <section id="secObjs">
+      <h2>Objetos</h2>
+      <div class="objs" id="objs"></div>
+      <div class="props" id="props"></div>
+      <p class="dica" style="margin-top:8px">Com a ferramenta Objeto: clique para pôr, clique num objeto para selecionar e arraste para mover. Delete apaga o selecionado.</p>
+    </section>
+    <section>
+      <h2>Modo de jogo do teste</h2>
+      <div class="camadas">
+        <label><input type="radio" name="modo" value="plataforma" checked> Plataforma (gravidade e pulo)</label>
+        <label><input type="radio" name="modo" value="topdown"> Top-down (anda em 8 direções)</label>
+      </div>
+    </section>
+  </aside>
+</div>
+
+<div class="teste" id="teste" role="dialog" aria-modal="true" aria-label="Testando a fase">
+  <header><b id="tTitulo">Testando</b><span id="tHud"></span><span>Setas ou WASD · Espaço pula · R recomeça · Esc volta</span><button class="btn" id="tSair" type="button">Voltar ao editor</button></header>
+  <canvas id="tv"></canvas>
+  <div class="toque"><div><button data-t="esq" aria-label="Esquerda">◀</button><button data-t="dir" aria-label="Direita">▶</button></div><div><button data-t="cima" aria-label="Cima ou pular">▲</button><button data-t="baixo" aria-label="Baixo">▼</button></div></div>
+  <div class="msg" id="tMsg"><div id="tMsgTxt"></div></div>
+</div>
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="caixa" id="caixa"></div></div>
+<div class="aviso" id="aviso" role="status"></div>
+
+<script>
+{
+const LIB = __LIB__;
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let avT; function avisar(t){ const a = $('#aviso'); a.textContent = t; a.classList.add('on'); clearTimeout(avT); avT = setTimeout(() => a.classList.remove('on'), 2400); }
+const carregarImg = src => new Promise((ok, erro) => { const im = new Image(); im.onload = () => ok(im); im.onerror = erro; im.src = src; });
+
+/* ---------------- tileset ---------------- */
+let TS = null;  // {nome, tam, img, cols, n, meta:[{nome, solido}]}
+const NOMES_OF2 = ['grama','terra','pedra','tijolo','madeira','agua','areia_clara','musgo','arbusto','flor','placa','porta','espinhos','escada','gelo','areia','agua_2','agua_3','tocha','tocha_2','tocha_3','','',''];
+async function tilesetPadrao(){
+  const im = await carregarImg('data:image/png;base64,' + LIB.tiles.png);
+  return {nome: 'blocos da Oficina 2', tam: 48, img: im, cols: 8, n: 24, meta: NOMES_OF2.map((n, i) => ({nome: n, solido: [0,1,2,3,4].includes(i)}))};
+}
+const temSolido = () => TS.meta.some(m => m.solido);
+const solidoGid = g => g > 0 && (temSolido() ? !!(TS.meta[g - 1] && TS.meta[g - 1].solido) : true);
+const perigoGid = g => g > 0 && /agua|água|espinho|lava/i.test((TS.meta[g - 1] || {}).nome || '');
+function desenharBloco(ctx, gid, x, y, s){
+  if (!gid) return; const k = gid - 1; if (k >= TS.n) return;
+  ctx.drawImage(TS.img, (k % TS.cols) * TS.tam, Math.floor(k / TS.cols) * TS.tam, TS.tam, TS.tam, x, y, s, s);
+}
+
+/* ---------------- objetos ---------------- */
+const SPR = {};
+const TIPOS = [
+  {id: 'inicio', nome: 'Início', spr: 'heroi', unico: true},
+  {id: 'fim', nome: 'Chegada', bloco: 11, unico: true},
+  {id: 'osso', nome: 'Osso', spr: 'osso'},
+  {id: 'dourado', nome: 'Osso dourado', spr: 'osso_dourado'},
+  {id: 'gato', nome: 'Gato', spr: 'gato', props: {distancia: 3}},
+  {id: 'pombo', nome: 'Pombo', spr: 'pombo', props: {distancia: 4}},
+  {id: 'tocha', nome: 'Tocha', bloco: 18},
+];
+const tipo = id => TIPOS.find(t => t.id === id);
+function desenharObjeto(ctx, o, x, y, s){
+  const t = tipo(o.tipo); if (!t) return;
+  if (t.bloco !== undefined){
+    const tilesIm = SPR.tiles; if (!tilesIm) return; const k = t.bloco;
+    if (o.tipo === 'fim'){ ctx.drawImage(tilesIm, (k % 8) * 48, Math.floor(k / 8) * 48, 48, 48, x, y - s, s, s); ctx.drawImage(tilesIm, (k % 8) * 48, Math.floor(k / 8) * 48, 48, 48, x, y, s, s); }
+    else ctx.drawImage(tilesIm, (k % 8) * 48, Math.floor(k / 8) * 48, 48, 48, x, y, s, s);
+    return;
+  }
+  const im = SPR[t.spr]; if (im) ctx.drawImage(im, 0, 0, LIB[t.spr].fw, LIB[t.spr].fh, x, y, s, s);
+}
+
+/* ---------------- mapa ---------------- */
+const CAMADAS = [
+  {id: 'fundo', nome: 'Fundo', desc: 'chão de top-down, decoração atrás; não colide'},
+  {id: 'blocos', nome: 'Blocos', desc: 'onde os sólidos viram parede'},
+  {id: 'frente', nome: 'Frente', desc: 'por cima do caramelo (copas, topo de parede)'},
+  {id: 'objetos', nome: 'Objetos', desc: 'início, chegada, ossos, inimigos'},
+];
+let M = null, camada = 'blocos', ferramenta = 'pincel', blocoSel = 1, tipoSel = 'osso', objSel = null;
+let visivel = {fundo: true, blocos: true, frente: true, objetos: true};
+let zoom = 1, grade = true, verSolidos = false, modo = 'plataforma';
+const vazio = (w, h) => new Array(w * h).fill(0);
+function faseNova(nome, w, h, modelo){
+  const m = {nome, w, h, c: {fundo: vazio(w, h), blocos: vazio(w, h), frente: vazio(w, h)}, objs: [], prox: 1};
+  const gidNome = n => { const i = TS.meta.findIndex(x => x.nome === n); return i >= 0 ? i + 1 : 1; };
+  const add = (tp, x, y) => m.objs.push({id: m.prox++, tipo: tp, x, y, props: {...(tipo(tp).props || {})}});
+  if (modelo === 'plataforma'){
+    const g = gidNome('grama'), t = gidNome('terra');
+    for (let x = 0; x < w; x++){ if (x > 13 && x < 17) continue; m.c.blocos[(h - 3) * w + x] = g; m.c.blocos[(h - 2) * w + x] = t; m.c.blocos[(h - 1) * w + x] = t; }
+    for (let x = 9; x < 12; x++) m.c.blocos[(h - 6) * w + x] = g;
+    for (let x = 20; x < 23; x++) m.c.blocos[(h - 7) * w + x] = g;
+    add('inicio', 2, h - 4); add('fim', w - 3, h - 4);
+    [[10, h - 7], [11, h - 7], [21, h - 8], [15, h - 5], [27, h - 4]].forEach(([x, y]) => add('osso', x, y));
+    add('gato', 25, h - 4);
+  } else if (modelo === 'topdown'){
+    const g = gidNome('grama'), p = gidNome('tijolo'), a = gidNome('areia');
+    m.c.fundo.fill(g);
+    for (let x = 0; x < w; x++){ m.c.fundo[Math.floor(h / 2) * w + x] = a; }
+    for (let y = 0; y < h; y++){ m.c.fundo[y * w + Math.floor(w / 3)] = a; }
+    for (let x = 0; x < w; x++){ m.c.blocos[x] = p; m.c.blocos[(h - 1) * w + x] = p; }
+    for (let y = 0; y < h; y++){ m.c.blocos[y * w] = p; m.c.blocos[y * w + w - 1] = p; }
+    add('inicio', 3, Math.floor(h / 2)); add('fim', w - 3, 3); add('gato', Math.floor(w / 2), 4);
+    [[6, 4], [12, 14], [20, 9]].forEach(([x, y]) => add('osso', x, y));
+  }
+  return m;
+}
+
+/* ---------------- desfazer ---------------- */
+let pilha = [], refazer = [];
+const fotografar = () => JSON.stringify({c: M.c, objs: M.objs, w: M.w, h: M.h, prox: M.prox});
+function guardar(){ pilha.push(fotografar()); if (pilha.length > 100) pilha.shift(); refazer = []; }
+function voltar(de, para){ const s = de.pop(); if (!s) return; para.push(fotografar()); const j = JSON.parse(s); Object.assign(M, j); objSel = null; ajustar(); }
+
+/* ---------------- desenho do editor ---------------- */
+const cv = $('#cv'), cx = cv.getContext('2d');
+const passo = () => TS.tam * zoom;
+function ajustar(){
+  const s = passo(); cv.width = M.w * s; cv.height = M.h * s;
+  $('#zTxt').textContent = Math.round(zoom * 100) + '%'; $('#mW').value = M.w; $('#mH').value = M.h;
+  $('#info').textContent = M.w + '×' + M.h + ' blocos de ' + TS.tam + ' px';
+  desenhar(); desenharObjs(); desenharProps();
+}
+let hover = null, previaRet = null;
+function desenhar(){
+  const s = passo();
+  cx.imageSmoothingEnabled = false;
+  const g = cx.createLinearGradient(0, 0, 0, cv.height); g.addColorStop(0, '#8FD3F0'); g.addColorStop(1, '#D9F0FA');
+  cx.fillStyle = g; cx.fillRect(0, 0, cv.width, cv.height);
+  for (const c of ['fundo', 'blocos']){
+    if (!visivel[c]) continue;
+    cx.globalAlpha = (camada === 'objetos' || camada === c) ? 1 : 0.55;
+    const d = M.c[c]; for (let y = 0; y < M.h; y++) for (let x = 0; x < M.w; x++) desenharBloco(cx, d[y * M.w + x], x * s, y * s, s);
+  }
+  cx.globalAlpha = 1;
+  if (visivel.objetos) for (const o of M.objs){
+    desenharObjeto(cx, o, o.x * s, o.y * s, s);
+    if (o === objSel){ cx.strokeStyle = '#FFD24A'; cx.lineWidth = 3; cx.strokeRect(o.x * s + 1.5, (o.tipo === 'fim' ? o.y - 1 : o.y) * s + 1.5, s - 3, (o.tipo === 'fim' ? 2 : 1) * s - 3); }
+  }
+  if (visivel.frente){ cx.globalAlpha = camada === 'frente' || camada === 'objetos' ? 1 : 0.55; const d = M.c.frente; for (let y = 0; y < M.h; y++) for (let x = 0; x < M.w; x++) desenharBloco(cx, d[y * M.w + x], x * s, y * s, s); cx.globalAlpha = 1; }
+  if (verSolidos){
+    cx.fillStyle = 'rgba(196,43,59,.32)';
+    for (let y = 0; y < M.h; y++) for (let x = 0; x < M.w; x++) if (solidoGid(M.c.blocos[y * M.w + x])) cx.fillRect(x * s, y * s, s, s);
+  }
+  if (previaRet){ const [a, b, c2, d2] = previaRet; cx.fillStyle = 'rgba(11,100,216,.25)'; cx.strokeStyle = '#0B64D8'; cx.lineWidth = 2; cx.fillRect(a * s, b * s, (c2 - a + 1) * s, (d2 - b + 1) * s); cx.strokeRect(a * s + 1, b * s + 1, (c2 - a + 1) * s - 2, (d2 - b + 1) * s - 2); }
+  if (grade){
+    cx.strokeStyle = 'rgba(15,27,45,.14)'; cx.lineWidth = 1; cx.beginPath();
+    for (let x = 1; x < M.w; x++){ cx.moveTo(x * s + .5, 0); cx.lineTo(x * s + .5, cv.height); }
+    for (let y = 1; y < M.h; y++){ cx.moveTo(0, y * s + .5); cx.lineTo(cv.width, y * s + .5); }
+    cx.stroke();
+  }
+  if (hover && camada !== 'objetos' && ferramenta !== 'conta'){
+    const [hx, hy] = hover;
+    if (ferramenta === 'pincel'){ cx.globalAlpha = .6; desenharBloco(cx, blocoSel, hx * s, hy * s, s); cx.globalAlpha = 1; }
+    cx.strokeStyle = ferramenta === 'borracha' ? '#C42B3B' : '#0B64D8'; cx.lineWidth = 2; cx.strokeRect(hx * s + 1, hy * s + 1, s - 2, s - 2);
+  }
+}
+
+/* ---------------- painéis ---------------- */
+function desenharCamadas(){
+  $('#camadas').innerHTML = CAMADAS.map(c => '<label class="' + (c.id === camada ? 'on' : '') + '"><input type="radio" name="camada" value="' + c.id + '"' + (c.id === camada ? ' checked' : '') + '><span><b>' + c.nome + '</b><small>' + c.desc + '</small></span><button type="button" class="olho" data-olho="' + c.id + '" aria-pressed="' + visivel[c.id] + '">' + (visivel[c.id] ? 'visível' : 'oculta') + '</button></label>').join('');
+}
+$('#camadas').addEventListener('change', e => { if (e.target.name === 'camada'){ camada = e.target.value; if (camada === 'objetos') ferramenta = 'objeto'; else if (ferramenta === 'objeto') ferramenta = 'pincel'; montarFerramentas(); desenharCamadas(); desenhar(); } });
+$('#camadas').addEventListener('click', e => { const b = e.target.closest('[data-olho]'); if (!b) return; e.preventDefault(); visivel[b.dataset.olho] = !visivel[b.dataset.olho]; desenharCamadas(); desenhar(); });
+function desenharBlocos(){
+  $('#tsNome').textContent = '· ' + TS.nome;
+  $('#blocos').innerHTML = Array.from({length: TS.n}, (_, i) => '<button type="button" data-g="' + (i + 1) + '" class="' + (i + 1 === blocoSel ? 'on' : '') + '" title="' + esc((TS.meta[i] || {}).nome || 'bloco ' + i) + '" aria-label="Bloco ' + i + ' ' + esc((TS.meta[i] || {}).nome || '') + '"><i>' + i + '</i>' + ((TS.meta[i] || {}).solido ? '<b title="sólido"></b>' : '') + '<canvas width="' + TS.tam + '" height="' + TS.tam + '"></canvas></button>').join('');
+  $('#blocos').querySelectorAll('canvas').forEach((c, i) => { const x = c.getContext('2d'); x.imageSmoothingEnabled = false; desenharBloco(x, i + 1, 0, 0, TS.tam); });
+  mostrarNomeBloco();
+}
+function mostrarNomeBloco(){ const m = TS.meta[blocoSel - 1] || {}; $('#nomeBloco').textContent = 'Bloco ' + (blocoSel - 1) + (m.nome ? ' · ' + m.nome : '') + (m.solido ? ' · sólido' : ''); }
+$('#blocos').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; blocoSel = +b.dataset.g; if (camada === 'objetos'){ camada = 'blocos'; desenharCamadas(); } if (ferramenta === 'objeto' || ferramenta === 'borracha' || ferramenta === 'conta') ferramenta = 'pincel'; montarFerramentas(); desenharBlocos(); });
+function desenharObjs(){
+  $('#objs').innerHTML = TIPOS.map(t => '<button type="button" data-t="' + t.id + '" class="' + (t.id === tipoSel && ferramenta === 'objeto' ? 'on' : '') + '"><canvas width="48" height="48"></canvas>' + t.nome + '</button>').join('');
+  $('#objs').querySelectorAll('canvas').forEach((c, i) => { const x = c.getContext('2d'); x.imageSmoothingEnabled = false; desenharObjeto(x, {tipo: TIPOS[i].id}, 0, TIPOS[i].id === 'fim' ? 24 : 0, TIPOS[i].id === 'fim' ? 24 : 48); });
+}
+$('#objs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; tipoSel = b.dataset.t; ferramenta = 'objeto'; camada = 'objetos'; montarFerramentas(); desenharCamadas(); desenharObjs(); desenhar(); });
+function desenharProps(){
+  const o = objSel; if (!o){ $('#props').innerHTML = ''; return; }
+  const t = tipo(o.tipo);
+  $('#props').innerHTML = '<b>' + t.nome + ' em (' + o.x + ', ' + o.y + ')</b>' + Object.keys(o.props || {}).map(k => '<label>' + esc(k) + ' (blocos) <input type="number" min="0" max="50" step="0.5" data-p="' + esc(k) + '" value="' + esc(o.props[k]) + '"></label>').join('') +
+    '<button class="btn mini" type="button" id="apagarObj">Apagar objeto</button>';
+}
+$('#props').addEventListener('input', e => { const k = e.target.dataset.p; if (k && objSel){ objSel.props[k] = +e.target.value; autosalvar(); } });
+$('#props').addEventListener('click', e => { if (e.target.id === 'apagarObj') apagarSel(); });
+function apagarSel(){ if (!objSel) return; guardar(); M.objs = M.objs.filter(o => o !== objSel); objSel = null; desenharProps(); desenhar(); autosalvar(); }
+
+/* ---------------- ferramentas ---------------- */
+const FERR = [
+  ['pincel', 'Pincel de blocos (B)', '<path d="M4 20l4-1 10-10-3-3L5 16l-1 4z"/><path d="M13 6l3 3"/>'],
+  ['borracha', 'Borracha (E)', '<path d="M8 19h11M5 15l8-8 5 5-6 6H8z"/>'],
+  ['balde', 'Balde (G)', '<path d="M5 11l6-6 7 7-6 6z"/><path d="M19 15c0 2-1 3-1.5 3S16 17 16 15l1.5-2z"/>'],
+  ['ret', 'Retângulo de blocos (R)', '<rect x="5" y="6" width="14" height="12" rx="1"/>'],
+  ['conta', 'Pegar bloco do mapa (I)', '<path d="M15 4l5 5-2 2-5-5zM13 6l-8 8v4h4l8-8"/>'],
+  ['objeto', 'Objeto (O)', '<circle cx="12" cy="9" r="4"/><path d="M12 13v8M8 21h8"/>'],
+];
+function montarFerramentas(){
+  $('#ferr').innerHTML = FERR.map(([id, t, svg]) => '<button type="button" data-f="' + id + '" title="' + t + '" aria-label="' + t + '" aria-pressed="' + (id === ferramenta) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + svg + '</svg></button>').join('');
+  cv.style.cursor = ferramenta === 'objeto' ? 'pointer' : 'crosshair';
+}
+$('#ferr').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; ferramenta = b.dataset.f; if (ferramenta === 'objeto'){ camada = 'objetos'; } else if (camada === 'objetos'){ camada = 'blocos'; } montarFerramentas(); desenharCamadas(); desenharObjs(); desenhar(); });
+
+const celula = e => { const r = cv.getBoundingClientRect(), s = r.width / M.w; return [Math.floor((e.clientX - r.left) / s), Math.floor((e.clientY - r.top) / s)]; };
+const dentro = (x, y) => x >= 0 && y >= 0 && x < M.w && y < M.h;
+let arrasto = null;
+function por(x, y, g){ if (dentro(x, y)) M.c[camada][y * M.w + x] = g; }
+function balde(x, y, g){
+  const d = M.c[camada], alvo = d[y * M.w + x]; if (alvo === g) return; const p = [[x, y]];
+  while (p.length){ const [a, b] = p.pop(); if (!dentro(a, b) || d[b * M.w + a] !== alvo) continue; d[b * M.w + a] = g; p.push([a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]); }
+}
+const objEm = (x, y) => [...M.objs].reverse().find(o => o.x === x && (o.y === y || (o.tipo === 'fim' && o.y - 1 === y)));
+cv.addEventListener('pointerdown', e => {
+  e.preventDefault(); cv.setPointerCapture(e.pointerId);
+  const [x, y] = celula(e); if (!dentro(x, y)) return;
+  if (ferramenta === 'objeto' || camada === 'objetos'){
+    const o = objEm(x, y);
+    if (o){ objSel = o; guardar(); arrasto = {obj: o, dx: x - o.x, dy: y - o.y}; }
+    else {
+      guardar(); const t = tipo(tipoSel);
+      if (t.unico) M.objs = M.objs.filter(q => q.tipo !== t.id);
+      const n = {id: M.prox++, tipo: tipoSel, x, y, props: {...(t.props || {})}}; M.objs.push(n); objSel = n; arrasto = {obj: n, dx: 0, dy: 0};
+    }
+    desenharProps(); desenhar(); return;
+  }
+  if (ferramenta === 'conta'){ const g = M.c[camada][y * M.w + x] || M.c.blocos[y * M.w + x] || M.c.fundo[y * M.w + x]; if (g){ blocoSel = g; ferramenta = 'pincel'; montarFerramentas(); desenharBlocos(); } return; }
+  guardar();
+  if (ferramenta === 'balde'){ balde(x, y, blocoSel); desenhar(); autosalvar(); return; }
+  if (ferramenta === 'ret'){ arrasto = {ret: [x, y]}; previaRet = [x, y, x, y]; desenhar(); return; }
+  arrasto = {pinta: true}; por(x, y, ferramenta === 'borracha' || e.button === 2 ? 0 : blocoSel); arrasto.apaga = ferramenta === 'borracha' || e.button === 2; desenhar();
+});
+cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('pointermove', e => {
+  const [x, y] = celula(e);
+  const g = dentro(x, y) ? M.c.blocos[y * M.w + x] : 0;
+  $('#coord').textContent = dentro(x, y) ? 'x ' + x + '  y ' + y + (g ? '  · ' + ((TS.meta[g - 1] || {}).nome || 'bloco ' + (g - 1)) : '') : '';
+  hover = dentro(x, y) ? [x, y] : null;
+  if (arrasto){
+    if (arrasto.obj){ const nx = Math.max(0, Math.min(M.w - 1, x - arrasto.dx)), ny = Math.max(0, Math.min(M.h - 1, y - arrasto.dy)); arrasto.obj.x = nx; arrasto.obj.y = ny; }
+    else if (arrasto.ret){ const [a, b] = arrasto.ret; previaRet = [Math.min(a, x), Math.min(b, y), Math.max(a, x), Math.max(b, y)]; }
+    else if (arrasto.pinta) por(x, y, arrasto.apaga ? 0 : blocoSel);
+  }
+  desenhar();
+});
+function soltar(){
+  if (!arrasto) return;
+  if (arrasto.ret && previaRet){ const [a, b, c2, d2] = previaRet; for (let y = b; y <= d2; y++) for (let x = a; x <= c2; x++) por(x, y, blocoSel); previaRet = null; }
+  if (arrasto.obj) desenharProps();
+  arrasto = null; desenhar(); autosalvar();
+}
+cv.addEventListener('pointerup', soltar); cv.addEventListener('pointercancel', soltar);
+cv.addEventListener('pointerleave', () => { hover = null; desenhar(); });
+
+/* ---------------- barra ---------------- */
+$('#zMais').addEventListener('click', () => { zoom = Math.min(2, +(zoom + .25).toFixed(2)); ajustar(); });
+$('#zMenos').addEventListener('click', () => { zoom = Math.max(.25, +(zoom - .25).toFixed(2)); ajustar(); });
+$('#oGrade').addEventListener('change', e => { grade = e.target.checked; desenhar(); });
+$('#oSolidos').addEventListener('change', e => { verSolidos = e.target.checked; desenhar(); });
+$('#bTam').addEventListener('click', () => {
+  const w = Math.max(8, Math.min(300, +$('#mW').value || M.w)), h = Math.max(6, Math.min(200, +$('#mH').value || M.h)); if (w === M.w && h === M.h) return;
+  guardar(); const dy = h - M.h; // mantém o chão embaixo
+  for (const c of ['fundo', 'blocos', 'frente']){ const n = vazio(w, h); for (let y = 0; y < M.h; y++) for (let x = 0; x < M.w; x++){ const ny = y + dy; if (x < w && ny >= 0 && ny < h) n[ny * w + x] = M.c[c][y * M.w + x]; } M.c[c] = n; }
+  M.objs = M.objs.map(o => ({...o, y: o.y + dy})).filter(o => o.x < w && o.y >= 0 && o.y < h);
+  M.w = w; M.h = h; objSel = null; ajustar(); autosalvar();
+});
+$('#bDesfazer').addEventListener('click', () => voltar(pilha, refazer));
+$('#bRefazer').addEventListener('click', () => voltar(refazer, pilha));
+document.querySelectorAll('input[name=modo]').forEach(r => r.addEventListener('change', e => { modo = e.target.value; autosalvar(); }));
+$('#nome').addEventListener('input', e => { M.nome = e.target.value; autosalvar(); });
+document.addEventListener('keydown', e => {
+  if ($('#teste').classList.contains('on') || $('#modal').classList.contains('on') || e.target.matches('input,select,textarea')) return;
+  const k = e.key.toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && k === 'z'){ e.preventDefault(); e.shiftKey ? voltar(refazer, pilha) : voltar(pilha, refazer); return; }
+  if ((e.ctrlKey || e.metaKey) && k === 'y'){ e.preventDefault(); voltar(refazer, pilha); return; }
+  if ((k === 'delete' || k === 'backspace') && objSel){ e.preventDefault(); apagarSel(); return; }
+  const mapa = {b: 'pincel', e: 'borracha', g: 'balde', r: 'ret', i: 'conta', o: 'objeto'};
+  if (mapa[k]){ ferramenta = mapa[k]; if (k === 'o') camada = 'objetos'; else if (camada === 'objetos') camada = 'blocos'; montarFerramentas(); desenharCamadas(); desenharObjs(); desenhar(); }
+});
+
+/* ---------------- modais ---------------- */
+function abrirModal(html){ $('#caixa').innerHTML = html; $('#modal').classList.add('on'); const f = $('#caixa').querySelector('input,select,button'); if (f) f.focus(); }
+function fecharModal(){ $('#modal').classList.remove('on'); }
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal' || e.target.dataset.fechar !== undefined) fecharModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') fecharModal(); });
+$('#bNovo').addEventListener('click', () => abrirModal('<h3>Nova fase</h3><p>Usa os blocos carregados agora (' + esc(TS.nome) + '). A fase atual fica salva neste navegador até você criar a nova; para guardar uma cópia, use Salvar fase antes.</p>' +
+  '<label class="campo">Nome<input id="nNome" value="fase' + (Math.floor(Math.random() * 90) + 10) + '"></label>' +
+  '<label class="campo">Modelo<select id="nMod"><option value="plataforma">Plataforma: chão com buraco, plataformas, início e chegada</option><option value="topdown">Top-down: bairro com ruas e muros</option><option value="vazio">Vazio</option></select></label>' +
+  '<label class="campo">Largura × altura (blocos)<span style="display:flex;gap:8px"><input id="nW" type="number" value="40" min="8" max="300" style="flex:1"><input id="nH" type="number" value="12" min="6" max="200" style="flex:1"></span></label>' +
+  '<div class="acoes"><button class="btn" type="button" data-fechar>Cancelar</button><button class="btn pri" type="button" id="nOk">Criar</button></div>'));
+$('#caixa').addEventListener('change', e => { if (e.target.id === 'nMod'){ const t = e.target.value === 'topdown'; $('#nW').value = t ? 30 : 40; $('#nH').value = t ? 20 : 12; } });
+$('#caixa').addEventListener('click', e => {
+  const id = e.target.closest('button') && e.target.closest('button').id;
+  if (id === 'nOk'){ const mod = $('#nMod').value; M = faseNova($('#nNome').value.trim() || 'fase', Math.max(8, +$('#nW').value || 40), Math.max(6, +$('#nH').value || 12), mod); modo = mod === 'topdown' ? 'topdown' : 'plataforma'; document.querySelector('input[name=modo][value=' + modo + ']').checked = true; $('#nome').value = M.nome; pilha = []; refazer = []; objSel = null; fecharModal(); ajustar(); autosalvar(); }
+  if (id === 'cpDart') copiar($('#codDart').textContent);
+  if (id === 'tsArquivo') $('#fTileset').click();
+  if (id === 'tsPadrao'){ tilesetPadrao().then(t => { TS = t; blocoSel = 1; fecharModal(); desenharBlocos(); ajustar(); autosalvar(); avisar('Blocos da Oficina 2 carregados'); }); }
+});
+
+/* ---------------- trocar blocos (tileset) ---------------- */
+$('#bTileset').addEventListener('click', () => abrirModal('<h3>Trocar os blocos da fase</h3><p>Use os blocos que a turma redesenhou no modo Blocos do Ateliê de Sprites. Aceita o <b>pacote .zip</b> exportado de lá, o <b>projeto .atelie.json</b> de blocos, ou uma imagem .png com blocos quadrados lado a lado (o tamanho é perguntado). Os números dos blocos continuam valendo: a fase troca de visual sem desmontar.</p>' +
+  '<label class="campo">Tamanho do bloco (só para .png)<select id="tsTam"><option>16</option><option>24</option><option>32</option><option selected>48</option><option>64</option></select></label>' +
+  '<div class="acoes"><button class="btn" type="button" data-fechar>Cancelar</button><button class="btn" type="button" id="tsPadrao">Voltar aos blocos da Oficina 2</button><button class="btn pri" type="button" id="tsArquivo">Escolher arquivo</button></div>'));
+function lerZip(buf){
+  const d = new DataView(buf), u = new Uint8Array(buf), arqs = {}, dec = new TextDecoder(); let p = 0;
+  while (p + 30 <= u.length && d.getUint32(p, true) === 0x04034b50){
+    const metodo = d.getUint16(p + 8, true), tam = d.getUint32(p + 18, true), nl = d.getUint16(p + 26, true), xl = d.getUint16(p + 28, true);
+    const nome = dec.decode(u.subarray(p + 30, p + 30 + nl)), ini = p + 30 + nl + xl;
+    if (metodo !== 0) throw new Error('comprimido');
+    arqs[nome] = u.slice(ini, ini + tam); p = ini + tam;
+  }
+  return arqs;
+}
+function tsxMeta(txt){
+  const doc = new DOMParser().parseFromString(txt, 'application/xml'), ts = doc.querySelector('tileset'); if (!ts) return null;
+  const n = +ts.getAttribute('tilecount'), meta = Array.from({length: n}, () => ({nome: '', solido: false}));
+  doc.querySelectorAll('tile').forEach(t => { const i = +t.getAttribute('id'); if (!meta[i]) return; t.querySelectorAll('property').forEach(p => { if (p.getAttribute('name') === 'nome') meta[i].nome = p.getAttribute('value') || ''; if (p.getAttribute('name') === 'solido') meta[i].solido = p.getAttribute('value') === 'true'; }); });
+  return {nome: ts.getAttribute('name') || 'blocos', tam: +ts.getAttribute('tilewidth'), cols: +ts.getAttribute('columns'), n, meta};
+}
+async function tilesetDeAtelie(j){
+  if (j.tipo !== 'blocos') throw new Error('Esse projeto do Ateliê é de personagem, não de blocos');
+  const a = j.anims[0], c = document.createElement('canvas'), cols = Math.min(j.colunas || 8, a.quadros.length);
+  c.width = cols * j.w; c.height = Math.ceil(a.quadros.length / cols) * j.h; const x = c.getContext('2d');
+  for (let i = 0; i < a.quadros.length; i++){ const im = await carregarImg(a.quadros[i]); x.drawImage(im, (i % cols) * j.w, Math.floor(i / cols) * j.h); }
+  return {nome: String(j.nome || 'blocos'), tam: j.w, img: c, cols, n: a.quadros.length, meta: (a.meta || []).map(m => ({nome: String(m.nome || ''), solido: !!m.solido}))};
+}
+$('#fTileset').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    let novo;
+    if (/\.zip$/i.test(f.name)){
+      const arqs = lerZip(await f.arrayBuffer());
+      const atelie = Object.keys(arqs).find(n => n.endsWith('.atelie.json'));
+      const tsxN = Object.keys(arqs).find(n => n.endsWith('.tsx')), pngN = Object.keys(arqs).find(n => n.endsWith('.png') && !n.includes('/animacoes/'));
+      if (atelie) novo = await tilesetDeAtelie(JSON.parse(new TextDecoder().decode(arqs[atelie])));
+      else if (tsxN && pngN){ const m = tsxMeta(new TextDecoder().decode(arqs[tsxN])); const im = await carregarImg(URL.createObjectURL(new Blob([arqs[pngN]], {type: 'image/png'}))); novo = {...m, img: im}; }
+      else throw new Error('Não achei um tileset nesse .zip');
+    } else if (/\.json$/i.test(f.name)) novo = await tilesetDeAtelie(JSON.parse(await f.text()));
+    else {
+      const tam = +($('#tsTam') ? $('#tsTam').value : 48), im = await carregarImg(URL.createObjectURL(f)), cols = Math.floor(im.width / tam), n = cols * Math.floor(im.height / tam);
+      if (!n) throw new Error('A imagem é menor que um bloco de ' + tam + ' px');
+      novo = {nome: f.name.replace(/\.png$/i, ''), tam, img: im, cols, n, meta: Array.from({length: n}, () => ({nome: '', solido: false}))};
+    }
+    while (novo.meta.length < novo.n) novo.meta.push({nome: '', solido: false});
+    TS = novo; blocoSel = Math.min(blocoSel, TS.n); fecharModal(); desenharBlocos(); ajustar(); autosalvar();
+    avisar(TS.n + ' blocos de ' + TS.tam + ' px carregados');
+  } catch (err) { avisar(err && err.message === 'comprimido' ? 'Esse .zip foi recompactado; use o pacote original exportado pelo Ateliê' : (err && err.message) || 'Não deu para ler esse arquivo'); }
+});
+
+/* ---------------- abrir e salvar ---------------- */
+function tilesetDataUrl(){ const c = document.createElement('canvas'); c.width = TS.img.width; c.height = TS.img.height; c.getContext('2d').drawImage(TS.img, 0, 0); return c.toDataURL('image/png'); }
+function serializar(comTileset){
+  return JSON.stringify({atelieMapas: 1, nome: M.nome, w: M.w, h: M.h, modo, camadas: M.c, objs: M.objs, prox: M.prox,
+    tileset: comTileset ? {nome: TS.nome, tam: TS.tam, cols: TS.cols, n: TS.n, meta: TS.meta, png: tilesetDataUrl()} : null});
+}
+async function desserializar(j){
+  if (j.tileset && j.tileset.png){ TS = {nome: String(j.tileset.nome), tam: +j.tileset.tam, cols: +j.tileset.cols, n: +j.tileset.n, meta: (j.tileset.meta || []).map(m => ({nome: String(m.nome || ''), solido: !!m.solido})), img: await carregarImg(j.tileset.png)}; }
+  const w = +j.w, h = +j.h, lim = a => Array.isArray(a) && a.length === w * h ? a.map(v => +v || 0) : vazio(w, h);
+  M = {nome: String(j.nome || 'fase'), w, h, c: {fundo: lim(j.camadas && j.camadas.fundo), blocos: lim(j.camadas && j.camadas.blocos), frente: lim(j.camadas && j.camadas.frente)},
+    objs: (j.objs || []).filter(o => tipo(o.tipo)).map(o => ({id: +o.id, tipo: o.tipo, x: +o.x, y: +o.y, props: Object.fromEntries(Object.entries(o.props || {}).map(([k, v]) => [String(k), +v || 0]))})), prox: +j.prox || 1};
+  modo = j.modo === 'topdown' ? 'topdown' : 'plataforma';
+}
+function lerTmx(txt){
+  const d = new DOMParser().parseFromString(txt, 'application/xml'), m = d.querySelector('map'); if (!m) throw new Error('Arquivo .tmx inválido');
+  if (m.getAttribute('orientation') !== 'orthogonal') throw new Error('O Ateliê abre só mapas ortogonais (de lado ou de cima)');
+  const w = +m.getAttribute('width'), h = +m.getAttribute('height'), tw = +m.getAttribute('tilewidth'), f = TS.tam / tw;
+  const camadaTmx = nomes => { const l = [...d.querySelectorAll('layer')].find(x => nomes.includes(x.getAttribute('name'))); if (!l) return null; const dt = l.querySelector('data'); if (!dt || dt.getAttribute('encoding') !== 'csv') return null; return dt.textContent.trim().split(/[\s,]+/).map(v => (+v) & 0x1fffffff); };
+  const novo = {nome: 'fase', w, h, c: {fundo: camadaTmx(['fundo', 'chao', 'decoracao']) || vazio(w, h), blocos: camadaTmx(['blocos', 'paredes']) || vazio(w, h), frente: camadaTmx(['frente']) || vazio(w, h)}, objs: [], prox: 1};
+  novo.c.fundo = novo.c.fundo.map(v => v === 12 ? 0 : v);   // a Oficina 2 desenha a porta da chegada no fundo
+  d.querySelectorAll('objectgroup[name="objetos"] object').forEach(o => {
+    let t = o.getAttribute('type') || o.getAttribute('class') || o.getAttribute('name'); const nm = o.getAttribute('name');
+    if (t === 'inimigo') t = nm === 'pombo' ? 'pombo' : 'gato';
+    if (!tipo(t)) return;
+    const x = +o.getAttribute('x'), y = +o.getAttribute('y'), ponto = !!o.querySelector('point') || t === 'gato' || t === 'pombo' || t === 'inicio';
+    const props = {...(tipo(t).props || {})}; o.querySelectorAll('property').forEach(p => { if (p.getAttribute('name') in props) props[p.getAttribute('name')] = +p.getAttribute('value'); });
+    const cx = Math.floor(x / tw), cy = t === 'fim' ? Math.floor(y / tw) + 1 : ponto ? Math.max(0, Math.round(y / tw) - 1) : Math.floor(y / tw);
+    novo.objs.push({id: novo.prox++, tipo: t, x: cx, y: Math.min(h - 1, cy), props});
+  });
+  return {mapa: novo, fator: f, tw};
+}
+$('#bAbrir').addEventListener('click', () => $('#fFase').click());
+$('#fFase').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const txt = await f.text();
+    if (/\.tmx$/i.test(f.name)){
+      const r = lerTmx(txt); r.mapa.nome = f.name.replace(/\.tmx$/i, '').replace(/_?16$/, '') + (r.tw !== TS.tam ? '_' + TS.tam : '');
+      M = r.mapa; objSel = null; pilha = []; refazer = [];
+      avisar(r.tw !== TS.tam ? 'Fase de ' + r.tw + ' px convertida para blocos de ' + TS.tam + ' px (× ' + r.fator + ')' : 'Fase aberta');
+    } else { await desserializar(JSON.parse(txt)); desenharBlocos(); avisar('Fase aberta'); }
+    $('#nome').value = M.nome; document.querySelector('input[name=modo][value=' + modo + ']').checked = true; ajustar(); autosalvar();
+  } catch (err) { avisar((err && err.message) || 'Não deu para abrir esse arquivo'); }
+});
+let salvarT;
+function autosalvar(){ clearTimeout(salvarT); salvarT = setTimeout(() => { try { localStorage.setItem('atelie-mapas', serializar(true)); } catch (e) {} }, 700); }
+
+/* ---------------- downloads e exportação ---------------- */
+let downloads = null;
+const promD = (window.claude && window.claude.use) ? window.claude.use('downloads').then(d => (downloads = d)).catch(() => null) : Promise.resolve(null);
+function baixarNavegador(nome, dados){ try { const b = dados instanceof Blob ? dados : new Blob([dados]); const u = URL.createObjectURL(b); const a = document.createElement('a'); a.href = u; a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); return true; } catch (e) { return false; } }
+async function baixar(nome, dados){
+  const d = downloads || await promD;
+  if (!d && !window.claude && baixarNavegador(nome, dados)){ avisar(nome + ' salvo'); return; }
+  if (!d){ abrirModal('<h3>Não deu para baixar aqui</h3><p>Abra o Ateliê de Mapas no navegador de um computador para baixar ' + esc(nome) + '.</p><div class="acoes"><button class="btn pri" type="button" data-fechar>Fechar</button></div>'); return; }
+  try { await d.save({filename: nome, data: dados}); avisar(nome + ' salvo'); }
+  catch (e) { avisar(e && e.code === 'declined' ? 'Download cancelado' : 'Não deu para baixar aqui; tente no navegador do computador'); }
+}
+async function copiar(t){ try { await navigator.clipboard.writeText(t); avisar('Copiado'); } catch (e) { avisar('Selecione o código e copie com Ctrl+C'); } }
+const nomeArq = s => (s || 'fase').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'fase';
+$('#bSalvar').addEventListener('click', () => baixar(nomeArq(M.nome) + '.mapa.json', serializar(true)));
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++){ let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = u => { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function zip(arqs){
+  const enc = new TextEncoder(), partes = [], central = []; let off = 0;
+  for (const f of arqs){
+    const nome = enc.encode(f.nome), dados = f.dados, crc = crc32(dados), lh = new DataView(new ArrayBuffer(30)), ch = new DataView(new ArrayBuffer(46));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(12, 0x21, true); lh.setUint32(14, crc, true); lh.setUint32(18, dados.length, true); lh.setUint32(22, dados.length, true); lh.setUint16(26, nome.length, true);
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(14, 0x21, true); ch.setUint32(16, crc, true); ch.setUint32(20, dados.length, true); ch.setUint32(24, dados.length, true); ch.setUint16(28, nome.length, true); ch.setUint32(42, off, true);
+    partes.push(new Uint8Array(lh.buffer), nome, dados); central.push(new Uint8Array(ch.buffer), nome); off += 30 + nome.length + dados.length;
+  }
+  const tam = central.reduce((s, x) => s + x.length, 0), fim = new DataView(new ArrayBuffer(22));
+  fim.setUint32(0, 0x06054b50, true); fim.setUint16(8, arqs.length, true); fim.setUint16(10, arqs.length, true); fim.setUint32(12, tam, true); fim.setUint32(16, off, true);
+  return new Blob([...partes, ...central, new Uint8Array(fim.buffer)], {type: 'application/zip'});
+}
+const xml = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function tsx(nomeTs){
+  const W = TS.cols * TS.tam, H = Math.ceil(TS.n / TS.cols) * TS.tam;
+  return '<?xml version="1.0" encoding="UTF-8"?>\n<tileset version="1.10" tiledversion="1.10.2" name="' + xml(nomeTs) + '" tilewidth="' + TS.tam + '" tileheight="' + TS.tam + '" tilecount="' + TS.n + '" columns="' + TS.cols + '">\n <image source="' + xml(nomeTs) + '.png" width="' + W + '" height="' + H + '"/>\n' +
+    TS.meta.map((m, i) => (m.nome || m.solido) ? '  <tile id="' + i + '">\n   <properties>\n' + (m.nome ? '    <property name="nome" value="' + xml(m.nome) + '"/>\n' : '') + (m.solido ? '    <property name="solido" type="bool" value="true"/>\n' : '') + '   </properties>\n  </tile>\n' : '').join('') + '</tileset>\n';
+}
+function tmx(nomeTs){
+  const t = TS.tam, csv = a => { const l = []; for (let y = 0; y < M.h; y++) l.push(a.slice(y * M.w, y * M.w + M.w).join(',')); return l.join(',\n'); };
+  let id = 1;
+  const objs = M.objs.map(o => {
+    const tp = o.tipo, nome = tp, cls = (tp === 'gato' || tp === 'pombo') ? 'inimigo' : tp;
+    const props = Object.entries(o.props || {}).map(([k, v]) => '    <property name="' + xml(k) + '" type="float" value="' + (+v * t) + '"/>').join('\n');
+    const p = props ? '\n   <properties>\n' + props + '\n   </properties>' : '';
+    if (tp === 'fim') return '  <object id="' + (id++) + '" name="fim" type="fim" x="' + o.x * t + '" y="' + (o.y - 1) * t + '" width="' + t + '" height="' + 2 * t + '"/>';
+    if (tp === 'osso' || tp === 'dourado') return '  <object id="' + (id++) + '" name="' + nome + '" type="' + cls + '" x="' + (o.x + .5) * t + '" y="' + (o.y + .5) * t + '">\n   <properties>\n    <property name="valor" type="int" value="' + (tp === 'dourado' ? 5 : 1) + '"/>\n   </properties>\n   <point/>\n  </object>';
+    return '  <object id="' + (id++) + '" name="' + nome + '" type="' + cls + '" x="' + (o.x + .5) * t + '" y="' + (o.y + 1) * t + '">' + p + '\n   <point/>\n  </object>';
+  });
+  return '<?xml version="1.0" encoding="UTF-8"?>\n<map version="1.10" tiledversion="1.10.2" orientation="orthogonal" renderorder="right-down" width="' + M.w + '" height="' + M.h + '" tilewidth="' + t + '" tileheight="' + t + '" infinite="0" nextlayerid="5" nextobjectid="' + id + '">\n' +
+    ' <tileset firstgid="1" source="' + xml(nomeTs) + '.tsx"/>\n' +
+    ' <layer id="1" name="fundo" width="' + M.w + '" height="' + M.h + '">\n  <data encoding="csv">\n' + csv(M.c.fundo) + '\n</data>\n </layer>\n' +
+    ' <layer id="2" name="blocos" width="' + M.w + '" height="' + M.h + '">\n  <data encoding="csv">\n' + csv(M.c.blocos) + '\n</data>\n </layer>\n' +
+    ' <layer id="3" name="frente" width="' + M.w + '" height="' + M.h + '">\n  <data encoding="csv">\n' + csv(M.c.frente) + '\n</data>\n </layer>\n' +
+    ' <objectgroup id="4" name="objetos">\n' + objs.join('\n') + '\n </objectgroup>\n</map>\n';
+}
+function codigoDart(n){
+  const t = TS.tam;
+  return '// Gerado pelo Ateliê de Mapas: ' + M.nome + ' (' + M.w + '×' + M.h + ' blocos de ' + t + ' px)\n' +
+    '// Copie ' + n + '.tmx, o .tsx e o .png do tileset para assets/tiles/ (declare a pasta no pubspec.yaml).\n' +
+    "import 'package:flame/components.dart';\nimport 'package:flame_tiled/flame_tiled.dart';\n\n" +
+    '/// Monta a fase no world: desenha o mapa, cria paredes nos blocos sólidos da camada\n/// "blocos" e chama [objeto] para cada objeto (inicio, fim, osso, dourado, gato, pombo, tocha).\n' +
+    'Future<TiledComponent> montarFase(\n  World world, {\n  required PositionComponent Function(Vector2 pos, Vector2 tam) parede,\n  required void Function(String tipo, Vector2 pos, Map<String, Object?> props) objeto,\n}) async {\n' +
+    "  final mapa = await TiledComponent.load('" + n + ".tmx', Vector2.all(" + t + "));\n" +
+    "  // A camada 'frente' deve ficar acima dos personagens: veja a Aula 25.\n  await world.add(mapa);\n\n" +
+    "  final blocos = mapa.tileMap.getLayer<TileLayer>('blocos');\n  final dados = blocos?.tileData;\n" +
+    '  if (dados != null) {\n    for (var y = 0; y < dados.length; y++) {\n      for (var x = 0; x < dados[y].length; x++) {\n' +
+    '        final gid = dados[y][x].tile;\n        if (gid == 0) continue;\n        final bloco = mapa.tileMap.map.tileByGid(gid);\n' +
+    "        if (bloco?.properties.getValue<bool>('solido') == true) {\n" +
+    '          await world.add(parede(Vector2(x * ' + t + '.0, y * ' + t + '.0), Vector2.all(' + t + ')));\n        }\n      }\n    }\n  }\n\n' +
+    "  final objetos = mapa.tileMap.getLayer<ObjectGroup>('objetos');\n" +
+    '  for (final o in objetos?.objects ?? const <TiledObject>[]) {\n' +
+    '    objeto(o.name, Vector2(o.x, o.y), {for (final p in o.properties) p.name: p.value});\n  }\n  return mapa;\n}\n\n' +
+    '// Distâncias dos inimigos já vêm em pixels (blocos × ' + t + ').\n// Confira os nomes tileByGid, getValue e properties na versão do pacote tiled instalada.\n';
+}
+$('#bExportar').addEventListener('click', () => {
+  const n = nomeArq(M.nome);
+  abrirModal('<h3>Exportar a fase</h3><p>O pacote traz a fase em .tmx (abre no Tiled e no flame_tiled), o tileset (.tsx e .png), o código Dart que monta a fase com paredes e objetos, e o arquivo da fase para reabrir aqui.</p>' +
+    '<pre class="dart" id="codDart">' + esc(codigoDart(n)) + '</pre>' +
+    '<div class="acoes"><button class="btn" type="button" id="cpDart">Copiar código</button><button class="btn pri" type="button" id="exZip">Baixar pacote (.zip)</button></div>');
+  $('#exZip').addEventListener('click', async () => {
+    const enc = new TextEncoder(), nomeTs = nomeArq(TS.nome) || 'blocos';
+    const c = document.createElement('canvas'); c.width = TS.cols * TS.tam; c.height = Math.ceil(TS.n / TS.cols) * TS.tam; c.getContext('2d').drawImage(TS.img, 0, 0);
+    const png = new Uint8Array(await (await new Promise(ok => c.toBlob(ok, 'image/png'))).arrayBuffer());
+    baixar(n + '.zip', zip([
+      {nome: n + '/' + n + '.tmx', dados: enc.encode(tmx(nomeTs))},
+      {nome: n + '/' + nomeTs + '.tsx', dados: enc.encode(tsx(nomeTs))},
+      {nome: n + '/' + nomeTs + '.png', dados: png},
+      {nome: n + '/' + n + '_fase.dart', dados: enc.encode(codigoDart(n))},
+      {nome: n + '/' + n + '.mapa.json', dados: enc.encode(serializar(true))},
+    ]));
+  });
+});
+
+/* ---------------- teste da fase ---------------- */
+const tv = $('#tv'), tc = tv.getContext('2d');
+let J = null, tRaf = 0, teclas = new Set(), toque = new Set();
+function iniciarTeste(){
+  const ini = M.objs.find(o => o.tipo === 'inicio');
+  if (!ini){ avisar('Ponha o objeto Início na fase antes de testar'); return; }
+  const t = TS.tam;
+  J = {t, x: (ini.x + .5) * t, y: (ini.y + 1) * t, vx: 0, vy: 0, chao: false, olhar: 1, desdeChao: 1, pedido: 1, vidas: 3, pontos: 0, total: 0, inv: 0, fim: false, anim: 0,
+    itens: M.objs.filter(o => o.tipo === 'osso' || o.tipo === 'dourado').map(o => ({...o, pego: false})),
+    inimigos: M.objs.filter(o => o.tipo === 'gato' || o.tipo === 'pombo').map(o => ({tipo: o.tipo, x0: (o.x + .5) * t, x: (o.x + .5) * t, y: (o.y + 1) * t, dist: (o.props.distancia || 3) * t, sent: 1, fase: 0})),
+    meta: M.objs.find(o => o.tipo === 'fim'), ini};
+  J.total = J.itens.reduce((s, o) => s + (o.tipo === 'dourado' ? 5 : 1), 0);
+  $('#tTitulo').textContent = 'Testando "' + M.nome + '" · ' + (modo === 'plataforma' ? 'plataforma' : 'top-down');
+  $('#tMsg').classList.remove('on'); $('#teste').classList.add('on'); teclas.clear(); toque.clear();
+  let ult = performance.now();
+  const laco = agora => { const dt = Math.min(1 / 30, (agora - ult) / 1000); ult = agora; atualizar(dt); desenharTeste(); tRaf = requestAnimationFrame(laco); };
+  cancelAnimationFrame(tRaf); tRaf = requestAnimationFrame(laco);
+}
+function sairTeste(){ cancelAnimationFrame(tRaf); $('#teste').classList.remove('on'); J = null; }
+$('#bTestar').addEventListener('click', iniciarTeste);
+$('#tSair').addEventListener('click', sairTeste);
+const apertado = (...ks) => ks.some(k => teclas.has(k));
+document.addEventListener('keydown', e => {
+  if (!$('#teste').classList.contains('on')) return;
+  const k = e.key.toLowerCase(); if (['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k)) e.preventDefault();
+  if (k === 'escape'){ sairTeste(); return; } if (k === 'r'){ iniciarTeste(); return; }
+  if (!teclas.has(k) && (k === ' ' || k === 'arrowup' || k === 'w') && J) J.pedido = 0;
+  teclas.add(k);
+});
+document.addEventListener('keyup', e => teclas.delete(e.key.toLowerCase()));
+document.querySelectorAll('.toque button').forEach(b => {
+  b.addEventListener('pointerdown', e => { e.preventDefault(); toque.add(b.dataset.t); if (b.dataset.t === 'cima' && J) J.pedido = 0; });
+  ['pointerup','pointercancel','pointerleave'].forEach(ev => b.addEventListener(ev, () => toque.delete(b.dataset.t)));
+});
+const solidoEm = (px, py) => { const x = Math.floor(px / J.t), y = Math.floor(py / J.t); if (x < 0 || x >= M.w) return true; if (y < 0) return modo === 'topdown'; if (y >= M.h) return false; return solidoGid(M.c.blocos[y * M.w + x]); };
+const perigoEm = (px, py) => { const x = Math.floor(px / J.t), y = Math.floor(py / J.t); if (x < 0 || x >= M.w || y < 0 || y >= M.h) return false; return perigoGid(M.c.blocos[y * M.w + x]) || perigoGid(M.c.fundo[y * M.w + x]); };
+function caixaColide(x, y, w, h){ // x,y = pés (centro embaixo)
+  const e = x - w / 2, d = x + w / 2 - .01, c = y - h, b = y - .01;
+  for (const px of [e, x, d]) for (const py of [c, c + h / 2, b]) if (solidoEm(px, py)) return true;
+  return false;
+}
+function perderVida(){
+  if (J.inv > 0) return; J.vidas--; J.inv = 1.2;
+  if (J.vidas <= 0){ mostrarMsg('Fim de jogo', 'R recomeça · Esc volta ao editor'); J.fim = true; return; }
+  J.x = (J.ini.x + .5) * J.t; J.y = (J.ini.y + 1) * J.t; J.vx = J.vy = 0;
+}
+function mostrarMsg(a, b){ $('#tMsgTxt').innerHTML = esc(a) + '<small>' + esc(b) + '</small>'; $('#tMsg').classList.add('on'); }
+function atualizar(dt){
+  if (!J || J.fim) return;
+  const t = J.t, W = .7 * t, H = .85 * t;
+  const esq = apertado('arrowleft', 'a') || toque.has('esq'), dir = apertado('arrowright', 'd') || toque.has('dir');
+  const cima = apertado('arrowup', 'w') || toque.has('cima'), baixo = apertado('arrowdown', 's') || toque.has('baixo');
+  J.inv = Math.max(0, J.inv - dt); J.anim += dt;
+  if (modo === 'plataforma'){
+    J.vx = ((dir ? 1 : 0) - (esq ? 1 : 0)) * 5.625 * t;
+    J.desdeChao = J.chao ? 0 : J.desdeChao + dt; J.pedido += dt;
+    if (J.pedido < .12 && J.desdeChao < .1){ J.vy = -16.25 * t; J.pedido = 1; J.desdeChao = 1; }
+    if (!(cima || apertado(' ')) && J.vy < -4 * t) J.vy *= .5;
+    J.vy = Math.min(J.vy + 37.5 * t * dt, 25 * t);
+  } else {
+    let vx = (dir ? 1 : 0) - (esq ? 1 : 0), vy = (baixo ? 1 : 0) - (cima ? 1 : 0); const n = Math.hypot(vx, vy) || 1;
+    J.vx = vx / n * 4.4 * t; J.vy = vy / n * 4.4 * t;
+  }
+  if (J.vx) J.olhar = Math.sign(J.vx);
+  // eixo x
+  let nx = J.x + J.vx * dt; if (!caixaColide(nx, J.y, W, H)) J.x = nx; else { const p = Math.sign(J.vx); while (!caixaColide(J.x + p, J.y, W, H) && Math.abs(nx - J.x) >= 1) J.x += p; J.vx = 0; }
+  // eixo y
+  let ny = J.y + J.vy * dt; J.chao = false;
+  if (!caixaColide(J.x, ny, W, H)) J.y = ny;
+  else { const p = Math.sign(J.vy); while (!caixaColide(J.x, J.y + p, W, H) && Math.abs(ny - J.y) >= 1) J.y += p; if (p > 0) J.chao = true; J.vy = 0; }
+  if (J.y > (M.h + 2) * t) perderVida();
+  if (perigoEm(J.x, J.y - 4)) perderVida();
+  for (const o of J.itens){ if (o.pego) continue; const ox = (o.x + .5) * t, oy = (o.y + .5) * t; if (Math.abs(ox - J.x) < .7 * t && Math.abs(oy - (J.y - H / 2)) < .8 * t){ o.pego = true; J.pontos += o.tipo === 'dourado' ? 5 : 1; } }
+  for (const i of J.inimigos){
+    i.fase += dt; i.x += i.sent * 1.9 * t * dt; if (Math.abs(i.x - i.x0) > i.dist){ i.sent *= -1; i.x = i.x0 + Math.sign(i.x - i.x0) * i.dist; }
+    const iy = i.tipo === 'pombo' ? i.y - Math.sin(i.fase * 3) * .3 * t : i.y;
+    if (Math.abs(i.x - J.x) < .7 * t && Math.abs((iy - t / 2) - (J.y - H / 2)) < .75 * t){
+      if (modo === 'plataforma' && J.vy > 0 && J.y < iy - t * .35 && i.tipo === 'gato'){ i.morto = true; J.vy = -10 * t; }
+      else perderVida();
+    }
+  }
+  J.inimigos = J.inimigos.filter(i => !i.morto);
+  if (J.meta && Math.abs((J.meta.x + .5) * t - J.x) < .6 * t && J.y > (J.meta.y - 1) * t && J.y <= (J.meta.y + 1) * t + 2){ J.fim = true; mostrarMsg('Chegou!', J.pontos + ' de ' + J.total + ' ossos · R joga de novo · Esc volta ao editor'); }
+  $('#tHud').textContent = '♥ ' + J.vidas + '   ossos ' + J.pontos + '/' + J.total;
+}
+function desenharTeste(){
+  if (!J) return; const t = J.t, dpr = devicePixelRatio || 1;
+  const W = tv.clientWidth, H = tv.clientHeight; if (tv.width !== Math.round(W * dpr)){ tv.width = Math.round(W * dpr); tv.height = Math.round(H * dpr); }
+  // vê ~20 × 11 blocos, como a resolução virtual da oficina
+  const esc = Math.max(.25, Math.min(tv.width / (20 * t), tv.height / (11.25 * t)));
+  const vw = tv.width / esc, vh = tv.height / esc;
+  let camX = J.x - vw / 2, camY = J.y - vh * .55;
+  camX = Math.max(0, Math.min(M.w * t - vw, camX)); camY = Math.max(0, Math.min(M.h * t - vh, camY));
+  if (M.w * t < vw) camX = (M.w * t - vw) / 2; if (M.h * t < vh) camY = (M.h * t - vh) / 2;
+  tc.setTransform(1, 0, 0, 1, 0, 0); const g = tc.createLinearGradient(0, 0, 0, tv.height); g.addColorStop(0, '#8FD3F0'); g.addColorStop(1, '#D9F0FA'); tc.fillStyle = g; tc.fillRect(0, 0, tv.width, tv.height);
+  tc.setTransform(esc, 0, 0, esc, -camX * esc, -camY * esc); tc.imageSmoothingEnabled = false;
+  const x0 = Math.max(0, Math.floor(camX / t)), x1 = Math.min(M.w, Math.ceil((camX + vw) / t) + 1), y0 = Math.max(0, Math.floor(camY / t)), y1 = Math.min(M.h, Math.ceil((camY + vh) / t) + 1);
+  for (const c of ['fundo', 'blocos']) for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) desenharBloco(tc, M.c[c][y * M.w + x], x * t, y * t, t);
+  if (J.meta) desenharObjeto(tc, J.meta, J.meta.x * t, J.meta.y * t, t);
+  for (const o of M.objs) if (o.tipo === 'tocha') desenharObjeto(tc, o, o.x * t, o.y * t, t);
+  for (const o of J.itens) if (!o.pego) desenharObjeto(tc, o, o.x * t, o.y * t + Math.sin(J.anim * 4 + o.x) * t * .05, t);
+  for (const i of J.inimigos){
+    const im = SPR[i.tipo], f = Math.floor(J.anim * 4) % 2, iy = i.tipo === 'pombo' ? i.y - Math.sin(i.fase * 3) * .3 * t : i.y;
+    tc.save(); tc.translate(i.x, 0); if (i.sent < 0 && i.tipo === 'gato') tc.scale(-1, 1); if (i.sent > 0 && i.tipo === 'pombo') tc.scale(-1, 1);
+    tc.drawImage(im, f * 48, 0, 48, 48, -t / 2, iy - t, t, t); tc.restore();
+  }
+  if (!(J.inv > 0 && Math.floor(J.inv * 10) % 2)){
+    const andando = Math.abs(J.vx) > 1 || (modo === 'topdown' && Math.abs(J.vy) > 1), noAr = modo === 'plataforma' && !J.chao;
+    const im = noAr ? SPR.caramelo_pulo : SPR.heroi, f = noAr ? 0 : (andando ? Math.floor(J.anim * 10) % 4 : 1);
+    tc.save(); tc.translate(J.x, 0); if (J.olhar < 0) tc.scale(-1, 1); tc.drawImage(im, f * 48, 0, 48, 48, -t / 2, J.y - t, t, t); tc.restore();
+  }
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) desenharBloco(tc, M.c.frente[y * M.w + x], x * t, y * t, t);
+}
+
+/* ---------------- início ---------------- */
+(async () => {
+  for (const [n, b] of Object.entries(LIB)) SPR[n] = await carregarImg('data:image/png;base64,' + b.png);
+  TS = await tilesetPadrao();
+  let salvo = null; try { salvo = localStorage.getItem('atelie-mapas'); } catch (e) {}
+  if (salvo){ try { await desserializar(JSON.parse(salvo)); } catch (e) { M = null; } }
+  if (!M){ M = faseNova('fase1', 40, 12, 'plataforma'); }
+  $('#nome').value = M.nome; document.querySelector('input[name=modo][value=' + modo + ']').checked = true;
+  const r = $('#rolagem').getBoundingClientRect(); zoom = Math.max(.25, Math.min(1, Math.floor((r.width - 32) / (M.w * TS.tam) * 4) / 4 || .5));
+  if (innerWidth < 900) zoom = .5;
+  montarFerramentas(); desenharCamadas(); desenharBlocos(); desenharObjs(); ajustar();
+})();
+}
+</script>
+</body>
+</html>
