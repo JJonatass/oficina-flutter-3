@@ -142,11 +142,24 @@ details.gab[open]{padding-bottom:6px}
 .arquivos-fb{display:none}
 .arquivos-fb.on{display:block}
 
+/* Ateliês no topo */
+.btn.atelie svg{color:var(--accent)}
+.janela{border:1px solid var(--line);border-radius:16px;padding:0;max-width:min(580px,92vw);background:var(--panel);color:var(--ink);box-shadow:0 24px 60px rgba(0,0,0,.3)}
+.janela::backdrop{background:rgba(9,14,21,.55)}
+.janela .corpo{padding:22px 22px 6px}
+.janela h3{margin:0 0 8px;font-size:20px;line-height:1.25}
+.janela p{margin:0 0 12px;color:var(--ink2)}
+.janela .aula-alvo{display:block;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);margin:4px 0 14px;color:var(--ink)}
+.janela .aula-alvo b{display:block;font-size:13px;color:var(--accent);font-weight:600}
+.janela .botoes{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:flex-end;padding:12px 22px 20px}
+.janela .link-direto{margin-right:auto;font-size:14px;font-weight:500;padding:8px 0}
+
 @media(max-width:900px){
 .shell{grid-template-columns:minmax(0,1fr)}
 .trilha{position:fixed;top:65px;left:0;bottom:0;width:min(320px,88vw);height:auto;z-index:30;transform:translateX(-102%);transition:transform .2s;box-shadow:0 10px 40px rgba(0,0,0,.25)}
 .trilha.aberta{transform:none}
 #abreTrilha{display:inline-flex}
+.btn.atelie .txt{display:none}.btn.atelie{padding:0 12px}
 .prog .barra{display:none}
 }
 @media(max-width:600px){
@@ -162,6 +175,8 @@ details.gab[open]{padding-bottom:6px}
 <header class="top">
   <a class="marca" href="#inicio"><canvas id="logo" width="16" height="16" aria-hidden="true"></canvas><div><b>Oficina Flutter 3</b><span>Flame de verdade</span></div></a>
   <div class="prog" aria-live="polite"><div class="barra"><i id="barraProg"></i></div><span id="txtProg"></span></div>
+  <button class="btn atelie" type="button" data-atelie="sprites" title="Ateliê de Sprites" aria-label="Ateliê de Sprites"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 7l3 3"/></svg><span class="txt">Ateliê de Sprites</span></button>
+  <button class="btn atelie" type="button" data-atelie="mapas" title="Ateliê de Mapas" aria-label="Ateliê de Mapas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg><span class="txt">Ateliê de Mapas</span></button>
   <button class="btn pri" id="btnBaixarTopo" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span class="txt">Projeto inicial</span></button>
   <button class="btn" id="abreTrilha" type="button" aria-expanded="false" aria-controls="trilha">Aulas</button>
 </header>
@@ -169,6 +184,18 @@ details.gab[open]{padding-bottom:6px}
   <nav class="trilha" id="trilha" aria-label="Trilha de aulas"></nav>
   <main id="view"></main>
 </div>
+<dialog class="janela" id="janelaAtelie" aria-labelledby="janelaTitulo">
+  <div class="corpo">
+    <h3 id="janelaTitulo"></h3>
+    <p id="janelaTexto"></p>
+    <div class="aula-alvo" id="janelaAula"></div>
+  </div>
+  <div class="botoes">
+    <a class="link-direto" id="janelaAbrir" target="_blank" rel="noopener">Abrir o Ateliê mesmo assim ↗</a>
+    <button class="btn" type="button" id="janelaFechar">Agora não</button>
+    <button class="btn pri" type="button" id="janelaIr">Ir para a aula</button>
+  </div>
+</dialog>
 <div class="aviso" id="aviso" role="status"></div>
 
 <script>
@@ -391,6 +418,33 @@ function ligarBaixar(btnSel, fbSel, tipo){
     } catch (err) { if (err && err.code === 'declined') avisar('Download cancelado'); else falha(); }
   });
 }
+
+/* ---------- botões dos Ateliês no topo ---------- */
+const ATELIES = {
+  sprites: {nome: 'Ateliê de Sprites', aula: 27, url: 'https://claude.ai/artifact/6pjEZXtJ4KGoUDuiYbRshS',
+    texto: 'É a ferramenta para desenhar os personagens quadro a quadro (andar, correr, pular, atacar) e os blocos do cenário em 48×48. Para entender como usar e como levar o resultado para a Flame, comece pela aula em que ela é apresentada.'},
+  mapas: {nome: 'Ateliê de Mapas', aula: 28, url: 'https://claude.ai/artifact/2aNGpoADLJKoHHPBZN6LnZ',
+    texto: 'É o editor de fases da oficina: monta o cenário com os blocos do Ateliê de Sprites, posiciona objetos, testa a fase e exporta no formato do Tiled. Para entender as camadas e a exportação, comece pela aula em que ele é apresentado.'},
+};
+let atelieAtual = null;
+function abrirJanelaAtelie(chave){
+  const a = ATELIES[chave], aula = AULAS.find(x => x.id === a.aula);
+  atelieAtual = a;
+  $('#janelaTitulo').textContent = a.nome;
+  $('#janelaTexto').textContent = a.texto;
+  const alvo = $('#janelaAula');
+  alvo.innerHTML = '<b>Aula ' + a.aula + '</b>' + esc(aula ? aula.titulo : '');
+  $('#janelaAbrir').href = a.url;
+  $('#janelaIr').textContent = 'Ir para a Aula ' + a.aula;
+  const d = $('#janelaAtelie');
+  if (d.showModal) d.showModal(); else location.hash = 'aula-' + a.aula;
+}
+function fecharJanelaAtelie(){ const d = $('#janelaAtelie'); if (d.open) d.close(); }
+document.querySelectorAll('[data-atelie]').forEach(b => b.addEventListener('click', () => abrirJanelaAtelie(b.dataset.atelie)));
+$('#janelaFechar').addEventListener('click', fecharJanelaAtelie);
+$('#janelaAbrir').addEventListener('click', fecharJanelaAtelie);
+$('#janelaIr').addEventListener('click', () => { fecharJanelaAtelie(); if (atelieAtual) location.hash = 'aula-' + atelieAtual.aula; });
+$('#janelaAtelie').addEventListener('click', e => { if (e.target === e.currentTarget) fecharJanelaAtelie(); });
 $('#btnBaixarTopo').addEventListener('click', () => { if (location.hash !== '#aula-1') location.hash = 'aula-1'; setTimeout(() => { const b = $('#btnBaixarAula'); if (b) { b.scrollIntoView({block: 'center'}); b.focus(); } }, 60); });
 
 /* ---------- cena da capa ---------- */
