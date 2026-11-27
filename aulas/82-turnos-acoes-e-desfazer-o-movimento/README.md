@@ -50,10 +50,12 @@ A fase inimiga precisa ser rápida de assistir: câmera pulando para cada unidad
 4. Declare os objetivos de cada mapa e confira vitória e derrota após cada comando.
 5. Mostre o alcance de perigo de um inimigo ao segurar o dedo sobre ele.
 6. Grave os comandos de uma batalha e reproduza como replay.
+7. Arquivos prontos desta aula (no fim da lista abaixo): `lib/batalha.dart`. Eles completam o que a aula usa; leia, mas não precisa reescrever.
 
 ## Arquivos do exercício
 
 - [`lib/comandos.dart`](exercicio/lib/comandos.dart)
+- [`lib/batalha.dart`](exercicio/lib/batalha.dart)
 
 ## Pronto quando
 

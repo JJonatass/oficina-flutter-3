@@ -47,45 +47,8 @@ Leitura vem antes de beleza: o jogador precisa distinguir num relance chão, par
 
 ## Arquivos do exercício
 
-
-**core_game/lib/src/sombra.dart**
-
-```
-import 'package:flame/components.dart';
-import 'package:flutter/painting.dart';
-
-/// Elipse escura sob os pés. altura = distância do chão (pombos voam).
-class Sombra extends PositionComponent with HasAncestor<PositionComponent> {
-  Sombra({this.largura = 12, this.altura = 0}) : super(priority: -1);
-
-  final double largura;
-  double altura;
-
-  @override
-  void render(Canvas canvas) {
-    // FAÇA: elipse centrada embaixo do pai; quanto mais alto, menor e mais clara
-  }
-}
-```
-
-**caramelo_masmorra/lib/cenario/camada_frente.dart**
-
-```
-import 'dart:ui';
-
-import 'package:flame/components.dart';
-import 'package:flame_tiled/flame_tiled.dart';
-
-class CamadaFrente extends Component {
-  CamadaFrente(this.mapa) : super(priority: 50000);  // acima dos personagens, abaixo da luz
-  final TiledComponent mapa;
-
-  @override
-  void render(Canvas canvas) {
-    // FAÇA: mostre a camada 'frente', desenhe o mapa e esconda de novo
-  }
-}
-```
+- [`core_game/lib/src/sombra.dart`](exercicio/core_game/lib/src/sombra.dart)
+- [`caramelo_masmorra/lib/cenario/camada_frente.dart`](exercicio/caramelo_masmorra/lib/cenario/camada_frente.dart)
 
 ## Pronto quando
 

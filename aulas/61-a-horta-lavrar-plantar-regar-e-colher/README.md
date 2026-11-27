@@ -49,10 +49,12 @@ Pequenas animações fazem a horta parecer viva: terra voando ao lavrar, gotas a
 4. FAÇA: complete a virada do dia da horta (crescer se regado, secar, voltar a grama, morrer fora da estação).
 5. Desenhe a horta num único componente e marque o bloco alvo com um quadrado translúcido.
 6. Faça a chuva regar todos os blocos no começo do dia.
+7. Arquivos prontos desta aula (no fim da lista abaixo): `lib/horta/cultura.dart`. Eles completam o que a aula usa; leia, mas não precisa reescrever.
 
 ## Arquivos do exercício
 
 - [`lib/horta/horta.dart`](exercicio/lib/horta/horta.dart)
+- [`lib/horta/cultura.dart`](exercicio/lib/horta/cultura.dart)
 
 ## Pronto quando
 

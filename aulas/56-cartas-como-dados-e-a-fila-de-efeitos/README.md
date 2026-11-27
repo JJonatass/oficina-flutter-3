@@ -48,11 +48,13 @@ As palavras-chave dos textos (Fraco, Força, Exila) aparecem em negrito, e ao se
 4. FAÇA: complete o dano com bloqueio e a energia por turno.
 5. Gere o texto da carta a partir dos efeitos ("6 de dano", "compra 1") com as palavras-chave em negrito.
 6. Mostre a energia (3/3), o bloqueio sobre a vida e um botão Encerrar turno.
+7. Arquivos prontos desta aula (no fim da lista abaixo): `lib/regras/combatente.dart`. Eles completam o que a aula usa; leia, mas não precisa reescrever.
 
 ## Arquivos do exercício
 
 - [`lib/regras/carta.dart`](exercicio/lib/regras/carta.dart)
 - [`lib/regras/motor.dart`](exercicio/lib/regras/motor.dart)
+- [`lib/regras/combatente.dart`](exercicio/lib/regras/combatente.dart)
 
 ## Pronto quando
 

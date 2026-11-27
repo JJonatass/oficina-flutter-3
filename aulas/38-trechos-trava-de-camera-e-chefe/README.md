@@ -44,10 +44,12 @@ O chefe tem barra de vida própria, grande, no topo da tela, com o nome. É um d
 4. FAÇA: complete o chefe com aviso antes do golpe, os três padrões e a fase de metade da vida.
 5. Faça o chefe se soltar depois de 4 golpes seguidos.
 6. Jogue a fase inteira e marque o tempo: entre 4 e 7 minutos é um bom tamanho.
+7. Arquivos prontos desta aula (no fim da lista abaixo): `lib/briga_game.dart`. Eles completam o que a aula usa; leia, mas não precisa reescrever.
 
 ## Arquivos do exercício
 
 - [`lib/fase/trechos.dart`](exercicio/lib/fase/trechos.dart)
+- [`lib/briga_game.dart`](exercicio/lib/briga_game.dart)
 
 ## Pronto quando
 

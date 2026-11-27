@@ -48,10 +48,12 @@ Procurar alvos entre centenas de inimigos para dezenas de torres pesa. Uma grade
 4. Faça os três projéteis: instantâneo, guiado e em área com mira na posição futura.
 5. Toque numa torre para ver alcance, trocar a estratégia e vender.
 6. Teste com 200 inimigos e 30 torres e meça o tempo do quadro.
+7. Arquivos prontos desta aula (no fim da lista abaixo): `lib/inimigo.dart`. Eles completam o que a aula usa; leia, mas não precisa reescrever.
 
 ## Arquivos do exercício
 
 - [`lib/torre.dart`](exercicio/lib/torre.dart)
+- [`lib/inimigo.dart`](exercicio/lib/inimigo.dart)
 
 ## Pronto quando
 

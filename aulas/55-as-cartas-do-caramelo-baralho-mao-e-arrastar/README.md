@@ -42,11 +42,14 @@ A lógica (pilhas, energia, efeitos) fica num Cubit e em classes puras de Dart; 
 4. FAÇA: complete o widget `Mao` com o leque animado.
 5. Faça as cartas serem arrastáveis e o inimigo e o caramelo aceitarem só o tipo certo.
 6. Desenhe a carta: custo no canto, nome, arte (sprite do Ateliê), texto do efeito e borda pela raridade.
+7. Arquivos prontos desta aula (no fim da lista abaixo): `lib/regras/carta.dart`, `lib/ui/carta_widget.dart`. Eles completam o que a aula usa; leia, mas não precisa reescrever.
 
 ## Arquivos do exercício
 
 - [`lib/regras/pilhas.dart`](exercicio/lib/regras/pilhas.dart)
 - [`lib/ui/mao.dart`](exercicio/lib/ui/mao.dart)
+- [`lib/regras/carta.dart`](exercicio/lib/regras/carta.dart)
+- [`lib/ui/carta_widget.dart`](exercicio/lib/ui/carta_widget.dart)
 
 ## Pronto quando
 

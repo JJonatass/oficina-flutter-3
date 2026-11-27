@@ -16,6 +16,8 @@ import aulas_p16  # aulas 70-74
 import aulas_p17  # aulas 75-79
 import aulas_p18  # aulas 80-84
 from aulas_p1p2 import AULAS
+import modelos  # arquivos prontos que completam as aulas
+modelos.aplicar()
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 

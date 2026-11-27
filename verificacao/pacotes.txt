@@ -4,6 +4,7 @@ flame_audio
 flame_behaviors
 flame_bloc
 flame_test
+flame_tiled
 flutter_bloc
 jenny
 material_ui

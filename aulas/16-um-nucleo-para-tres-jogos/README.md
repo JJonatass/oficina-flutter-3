@@ -51,55 +51,9 @@ Assets de pacote são acessados com o prefixo `packages/core_game/`. O shader pa
 
 ## Arquivos do exercício
 
-
-**core_game/lib/core_game.dart**
-
-```
-library core_game;
-
-export 'src/comportamentos/onda.dart';
-export 'src/comportamentos/patrulha.dart';
-export 'src/efeito_tela.dart';
-export 'src/recordes.dart';
-export 'src/sensacao.dart';
-export 'src/som.dart';
-```
-
-**core_game/lib/src/sensacao.dart**
-
-```
-import 'package:flame/components.dart';
-import 'package:flame/effects.dart';
-import 'package:flame/game.dart';
-
-mixin Sensacao on FlameGame {
-  double _congelado = 0;
-
-  // FAÇA: congelar(segundos) e tremer({forca}) como na Aula 11
-
-  @override
-  void update(double dt) {
-    // FAÇA: enquanto congelado, só desconte o tempo e não chame super.update
-    super.update(dt);
-  }
-}
-```
-
-**core_game/lib/src/recordes.dart**
-
-```
-import 'package:shared_preferences/shared_preferences.dart';
-
-class Recordes {
-  const Recordes(this.jogo);
-  final String jogo;          // 'corre', 'bairro', 'masmorra'
-
-  String _chave(String nome) => '$jogo.$nome';
-
-  // FAÇA: Future<int> ler(String nome)
-  // FAÇA: Future<bool> salvarSeMelhor(String nome, int valor)
-}
-```
+- [`core_game/lib/core_game.dart`](exercicio/core_game/lib/core_game.dart)
+- [`core_game/lib/src/sensacao.dart`](exercicio/core_game/lib/src/sensacao.dart)
+- [`core_game/lib/src/recordes.dart`](exercicio/core_game/lib/src/recordes.dart)
 
 ## Pronto quando
 

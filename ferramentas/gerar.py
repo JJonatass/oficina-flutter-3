@@ -21,7 +21,7 @@ LINKS = {
 }
 
 # Pacotes que aparecem nos imports das aulas como "o projeto do aluno".
-PACOTES_DO_ALUNO = ["caramelo_corre", "core_game", "lenda_do_caramelo", "caramelo_bairro", "caramelo_nos_tuneis"]
+PACOTES_DO_ALUNO = ["caramelo_corre", "caramelo_masmorra", "caramelo_fighter", "briga_no_bairro", "lenda_do_caramelo", "caramelo_bairro", "caramelo_nos_tuneis"]
 
 
 def slug(s):
@@ -85,9 +85,19 @@ def gerar_projeto_inicial(build):
 
 
 def caminho_dart(nome):
-    """'lib/x.dart' -> 'lib/x.dart'; 'lib/x.dart (trecho)' -> None (é só um pedaço de arquivo)."""
-    m = re.fullmatch(r"((?:lib|test)/[\w/]+\.dart)", nome.strip())
-    return m.group(1) if m else None
+    """Caminho de um arquivo .dart completo da aula, sem o nome do projeto na frente.
+
+    'lib/x.dart' -> 'lib/x.dart'; 'caramelo_bairro/lib/x.dart' -> 'lib/x.dart';
+    'core_game/lib/src/x.dart' -> 'core/src/x.dart' (o pacote compartilhado);
+    'lib/x.dart (trecho)' -> None (é só um pedaço de arquivo).
+    """
+    m = re.fullmatch(r"(?:([a-z_]+)/)?((?:lib|test)/[\w/]+\.dart)", nome.strip())
+    if not m:
+        return None
+    proj, cam = m.groups()
+    if proj == "core_game":
+        return "core/" + cam.split("/", 1)[1] if cam.startswith("lib/") else None
+    return cam
 
 
 def gerar_aulas(build):
@@ -113,7 +123,7 @@ def gerar_aulas(build):
         if a["arquivos"]:
             md.append("\n## Arquivos do exercício\n")
             for nome, conteudo in a["arquivos"]:
-                cam = caminho_dart(nome) or nome
+                cam = nome.strip()
                 if caminho_dart(nome):
                     arq = os.path.join(base, "exercicio", cam)
                     os.makedirs(os.path.dirname(arq), exist_ok=True)
@@ -163,6 +173,21 @@ analyzer:
 """
 
 
+# Na Aula 16, estes arquivos do Caramelo Corre vão para o pacote core_game.
+MOVIDOS_PARA_O_NUCLEO = {
+    "lib/som.dart": "core/src/som.dart",
+    "lib/efeitos/efeito_tela.dart": "core/src/efeito_tela.dart",
+    "lib/comportamentos/patrulha.dart": "core/src/comportamentos/patrulha.dart",
+    "lib/comportamentos/onda.dart": "core/src/comportamentos/onda.dart",
+}
+
+
+# Arquivos que a aula manda copiar de outro projeto: aula -> [(parte de origem, caminho)].
+COPIAS_DE_OUTRA_PARTE = {
+    35: [(8, "lib/controle.dart"), (8, "lib/golpes.dart")],
+}
+
+
 # Aulas que formam o mesmo projeto: as Partes 1 a 4 constroem o Caramelo Corre; as outras, um jogo cada.
 def projeto_da_parte(parte):
     return 1 if parte <= 4 else parte
@@ -184,22 +209,45 @@ def gerar_verificacao(build):
     pacotes = set()
     total = 0
     acumulado = {}          # projeto -> {caminho: conteúdo}
+    nucleo = {}             # core_game, compartilhado por todos os jogos a partir da Aula 16
     for a in build.aulas:
         proj = projeto_da_parte(a["parte"])
         doProjeto = acumulado.setdefault(proj, {})
         proprios = {}
-        for nome, conteudo in a["arquivos"]:
+        # Gabaritos que são arquivos inteiros (começam com import) e não estão no exercício entram como modelo.
+        nomes_exercicio = {caminho_dart(n) for n, _ in a["arquivos"]}
+        completos = [(n, t) for n, t in a["gabarito"]
+                     if caminho_dart(n) and caminho_dart(n) not in nomes_exercicio and t.lstrip().startswith("import ")]
+        if a["id"] == 16:
+            for origem, para in MOVIDOS_PARA_O_NUCLEO.items():
+                if origem in acumulado.get(1, {}):
+                    nucleo[para] = acumulado[1][origem]
+        for parte, cam in COPIAS_DE_OUTRA_PARTE.get(a["id"], []):
+            origem = acumulado.get(projeto_da_parte(parte), {})
+            if cam in origem:
+                doProjeto.setdefault(cam, origem[cam])
+        for nome, conteudo in list(a["arquivos"]) + completos:
             cam = caminho_dart(nome)
-            if cam:
+            if cam and cam.startswith("core/"):
+                nucleo[cam] = conteudo
                 proprios[cam] = conteudo
-        doProjeto.update(proprios)
+            elif cam:
+                proprios[cam] = conteudo
+        doProjeto.update({c: t for c, t in proprios.items() if not c.startswith("core/")})
         tag = f"aula_{a['id']:02d}"
-        for cam, conteudo in doProjeto.items():
+        arquivos = dict(doProjeto)
+        if a["id"] >= 16:
+            arquivos.update(nucleo)
+        for cam, conteudo in arquivos.items():
             if cam.startswith("test/") and cam not in proprios:
                 continue                      # testes antigos não precisam ser repetidos
-            pasta = "lib" if cam.startswith("lib/") else "test"
-            rel = cam.split("/", 1)[1]
+            if cam.startswith("core/"):
+                pasta, rel = "lib", "core_game/" + cam.split("/", 1)[1]
+            else:
+                pasta = "lib" if cam.startswith("lib/") else "test"
+                rel = cam.split("/", 1)[1]
             alvo = os.path.join(destino, pasta, tag, rel)
+            conteudo = conteudo.replace("package:core_game/", f"package:verificacao/{tag}/core_game/")
             for p in PACOTES_DO_ALUNO:
                 conteudo = conteudo.replace(f"package:{p}/", f"package:verificacao/{tag}/")
             if cam not in proprios:

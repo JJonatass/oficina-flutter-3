@@ -50,10 +50,12 @@ Tocar numa unidade pinta de azul as casas alcançáveis. Passar o dedo por elas 
 4. FAÇA: complete a reconstrução do caminho até a casa escolhida.
 5. Pinte as casas alcançáveis, desenhe a seta do caminho e anime a unidade casa a casa.
 6. Implemente as regras de passar por aliados e não parar sobre eles.
+7. Arquivos prontos desta aula (no fim da lista abaixo): `lib/unidade.dart`. Eles completam o que a aula usa; leia, mas não precisa reescrever.
 
 ## Arquivos do exercício
 
 - [`lib/movimento.dart`](exercicio/lib/movimento.dart)
+- [`lib/unidade.dart`](exercicio/lib/unidade.dart)
 
 ## Pronto quando
 

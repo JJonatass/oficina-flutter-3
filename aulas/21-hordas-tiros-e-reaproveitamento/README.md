@@ -43,36 +43,12 @@ Meça antes e depois, como na Aula 12. A meta é 60 FPS com 300 tiros e 80 inimi
 4. Inimigos ganham vida (3 acertos) e piscam ao levar tiro.
 5. Troque para quadtree e meça o FPS com 80 inimigos, com e sem pool.
 6. Anote a tabela antes/depois no README.
+7. Arquivos prontos desta aula (no fim da lista abaixo): `lib/masmorra_game.dart`. Eles completam o que a aula usa; leia, mas não precisa reescrever.
 
 ## Arquivos do exercício
 
 - [`lib/combate/tiro.dart`](exercicio/lib/combate/tiro.dart)
-
-**lib/masmorra_game.dart (trecho)**
-
-```
-class MasmorraGame extends FlameGame
-    with HasQuadTreeCollisionDetection, HasKeyboardHandlerComponents, Sensacao {
-  late final tiros = Pool<Tiro>(Tiro.new);
-
-  @override
-  Future<void> onLoad() async {
-    final m = gerarMasmorra(semente);
-    // tamanho do mundo: da menor à maior sala
-    initializeCollisionDetection(
-      mapDimensions: const Rect.fromLTWH(-3000, -3000, 6000, 6000),
-      minimumDistance: 16,
-    );
-    // ...
-  }
-
-  void atirar(Vector2 origem, Vector2 dir) {
-    final t = tiros.pegar()..reiniciar(origem, dir);
-    world.add(t);
-  }
-}
-// Tiro e inimigos ficam em arquivos próprios; tiro.png vem dos sprites da Oficina 2.
-```
+- [`lib/masmorra_game.dart`](exercicio/lib/masmorra_game.dart)
 
 ## Pronto quando
 

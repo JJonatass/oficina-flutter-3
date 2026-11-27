@@ -42,10 +42,12 @@ A lógica do inventário é Dart puro e testável (Aula 8): adicionar 150 sement
 4. Mostre a barra rápida no rodapé e selecione com teclas e toques.
 5. Faça a tela de inventário como overlay com arrastar, e os baús com duas grades.
 6. Escreva 3 testes de inventário: completar pilhas, sobra quando cheio e não juntar qualidades diferentes.
+7. Arquivos prontos desta aula (no fim da lista abaixo): `lib/itens/item.dart`. Eles completam o que a aula usa; leia, mas não precisa reescrever.
 
 ## Arquivos do exercício
 
 - [`lib/itens/inventario.dart`](exercicio/lib/itens/inventario.dart)
+- [`lib/itens/item.dart`](exercicio/lib/itens/item.dart)
 
 ## Pronto quando
 

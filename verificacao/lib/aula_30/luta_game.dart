@@ -1,4 +1,4 @@
-import 'package:verificacao/aula_30/core_game.dart';
+import 'package:verificacao/aula_30/core_game/core_game.dart';
 import 'package:flame/components.dart';
 import 'package:flame/game.dart';
 

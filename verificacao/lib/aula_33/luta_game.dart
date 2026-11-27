@@ -1,5 +1,5 @@
 // Copiado de uma aula anterior do mesmo projeto.
-import 'package:verificacao/aula_33/core_game.dart';
+import 'package:verificacao/aula_33/core_game/core_game.dart';
 import 'package:flame/components.dart';
 import 'package:flame/game.dart';
 

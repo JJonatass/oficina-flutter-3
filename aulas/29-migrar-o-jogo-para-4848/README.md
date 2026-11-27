@@ -49,20 +49,7 @@ Migre um jogo por vez, começando pela masmorra (menos objetos de mapa). Mantenh
 
 ## Arquivos do exercício
 
-
-**core_game/lib/src/escala.dart**
-
-```
-/// Tamanho de um bloco em pixels. Mude aqui para mudar a escala do jogo inteiro.
-const double bloco = 16;   // FAÇA: depois da conversão, troque para 48
-
-/// Converte blocos em pixels.
-double b(double blocos) => blocos * bloco;
-
-/// Resolução virtual: 20 × 11,25 blocos.
-final double larguraTela = b(20);
-final double alturaTela = b(11.25);
-```
+- [`core_game/lib/src/escala.dart`](exercicio/core_game/lib/src/escala.dart)
 
 **tools/converter_tmx.py**
 
